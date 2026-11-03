@@ -1,25 +1,23 @@
 "use client";
 
 import {
-  MessageCircle,
-  ClipboardList,
-  CloudUpload,
-  FileText,
-  FilePen,
-  FileCheck2,
-  CheckCircle2,
-  ChevronRight,
-} from "lucide-react";
+  IcQuestion,
+  IcClipboardList,
+  IcCloudUpload,
+  IcFilePen,
+  IcDocumentText,
+  IcFileCheck,
+  IcAltArrowRight,
+} from "@/components/icons/solar";
 import { useGrant, Agent } from "@/lib/sim-store";
 import { QUESTIONS } from "@/lib/grant-data";
-import { stateDot } from "./agent-card";
+import { stateDot, moodOf } from "./agent-card";
+import { AgentBuddy } from "./agent-buddy";
 
 function MiniAvatar({ a }: { a: Agent }) {
   return (
     <div className="relative shrink-0">
-      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[10px] font-bold text-blue-700">
-        {a.initials}
-      </div>
+      <AgentBuddy size={26} mood={moodOf(a)} seed={a.id} float={false} className="ml-0.5" />
       <span
         className={`absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-white ${stateDot[a.state]}`}
       />
@@ -54,7 +52,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
       {/* Questions */}
       <div className="mt-6">
         <div className="flex items-center gap-2">
-          <MessageCircle className="h-4 w-4 text-slate-400" />
+          <IcQuestion size={15} className="text-slate-400" />
           <span className="text-sm font-bold text-slate-900">Questions</span>
           <span className="text-sm text-slate-400">{needsAgents.length}</span>
         </div>
@@ -77,7 +75,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                         {QUESTIONS[a.question ?? 0].text}
                       </span>
                     </span>
-                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-slate-500" />
+                    <IcAltArrowRight size={14} className="mt-1 shrink-0 text-slate-300 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-slate-500" />
                   </button>
                 </li>
               ))}
@@ -94,7 +92,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
       {/* Project documents */}
       <div>
         <div className="flex items-center gap-2">
-          <ClipboardList className="h-4 w-4 text-slate-400" />
+          <IcClipboardList size={15} className="text-slate-400" />
           <span className="text-sm font-bold text-slate-900">Project documents</span>
           <span className="text-sm text-slate-400">{docs.filter((d) => d.status === "verified").length}/{docs.length}</span>
         </div>
@@ -112,11 +110,11 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                 }`}
               >
                 {d.status === "upload" ? (
-                  <FilePen className="h-4.5 w-4.5" />
+                  <IcFilePen size={16} />
                 ) : d.status === "confirm" ? (
-                  <FileText className="h-4.5 w-4.5" />
+                  <IcDocumentText size={16} />
                 ) : (
-                  <FileCheck2 className="h-4.5 w-4.5" />
+                  <IcFileCheck size={16} />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -131,9 +129,9 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                 {d.status === "upload" && (
                   <button
                     onClick={() => resolveDoc(d.id, "verified")}
-                    className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:border-slate-300 hover:bg-slate-50"
+                    className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-slate-300 hover:bg-slate-50"
                   >
-                    <CloudUpload className="h-4 w-4 text-slate-500" />
+                    <IcCloudUpload size={15} className="text-slate-500" />
                     Upload file
                   </button>
                 )}
@@ -146,13 +144,13 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                     <div className="mt-3 flex gap-2">
                       <button
                         onClick={() => resolveDoc(d.id, "verified")}
-                        className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                        className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:bg-blue-700"
                       >
                         Confirm
                       </button>
                       <button
                         onClick={() => resolveDoc(d.id, "verified")}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:bg-slate-50"
                       >
                         Upload newer
                       </button>

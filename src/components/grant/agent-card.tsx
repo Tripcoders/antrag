@@ -1,8 +1,9 @@
 "use client";
 
-import { Paperclip, ChevronRight, TriangleAlert, CircleAlert, Check } from "lucide-react";
+import { IcDangerTriangle, IcDangerCircle, IcCheckCircle, IcPaperclip, IcAltArrowRight } from "@/components/icons/solar";
 import { Agent, useGrant } from "@/lib/sim-store";
 import { formatEur, QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS } from "@/lib/grant-data";
+import { AgentBuddy, type BuddyMood } from "./agent-buddy";
 
 export const stateDot: Record<string, string> = {
   drafting: "bg-blue-600",
@@ -18,6 +19,16 @@ export const segFill: Record<string, string> = {
   complete: "bg-emerald-500",
 };
 
+/** Each agent state maps to a buddy expression. */
+export const moodOf = (a: Agent): BuddyMood =>
+  a.state === "needs"
+    ? "asking"
+    : a.state === "blocked"
+      ? "blocked"
+      : a.state === "complete"
+        ? "happy"
+        : "working";
+
 export function StateChip({ state }: { state: Agent["state"] }) {
   if (state === "drafting")
     return (
@@ -29,20 +40,20 @@ export function StateChip({ state }: { state: Agent["state"] }) {
   if (state === "needs")
     return (
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-        <TriangleAlert className="h-3 w-3" />
+        <IcDangerTriangle size={12} />
         Needs answer
       </span>
     );
   if (state === "blocked")
     return (
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-600">
-        <CircleAlert className="h-3 w-3" />
+        <IcDangerCircle size={12} />
         Error · Retry
       </span>
     );
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-      <Check className="h-3 w-3" />
+      <IcCheckCircle size={12} />
       Complete
     </span>
   );
@@ -126,9 +137,7 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
     >
       <div className="flex items-center gap-3">
         <div className="relative shrink-0">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[13px] font-bold text-blue-700">
-            {a.initials}
-          </div>
+          <AgentBuddy size={40} mood={moodOf(a)} seed={a.id} />
           <span
             className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2 ring-white ${stateDot[a.state]}`}
           />
@@ -158,7 +167,7 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
         <div className="flex items-center gap-3">
           <span className="text-sm font-bold tabular-nums text-slate-900">{formatEur(a.amount)}</span>
           <span className="flex items-center gap-1 text-xs text-slate-500">
-            <Paperclip className="h-3 w-3" />
+            <IcPaperclip size={12} />
             {a.docs} {a.docs === 1 ? "doc" : "docs"} open
           </span>
         </div>
@@ -174,7 +183,7 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
           className={`group/act flex cursor-pointer items-center gap-0.5 text-xs font-bold ${action.cls}`}
         >
           {action.label}
-          <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/act:translate-x-0.5" />
+          <IcAltArrowRight size={13} className="transition-transform duration-300 group-hover/act:translate-x-0.5" />
         </button>
       </div>
     </article>

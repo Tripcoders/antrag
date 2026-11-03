@@ -2,22 +2,23 @@
 
 import { useMemo } from "react";
 import {
-  Radio,
-  Paperclip,
-  Check,
-  LayoutGrid,
-  Rows3,
-  ChevronRight,
-  OctagonPause,
-  ArrowUpDown,
-  ArrowDownWideNarrow,
-  Euro,
-  TrendingUp,
-  ArrowDownAZ,
-} from "lucide-react";
+  IcRadar,
+  IcPaperclip,
+  IcCheckCircle,
+  IcWidget,
+  IcList,
+  IcAltArrowRight,
+  IcPauseCircle,
+  IcSort,
+  IcSortTopDown,
+  IcEuro,
+  IcGraphUp,
+  IcSortAlpha,
+} from "@/components/icons/solar";
 import { useGrant, countsOf, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur, SORTS } from "@/lib/grant-data";
 import { AgentCard, segFill, stateDot } from "./agent-card";
+import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
 import { NeedsSidebar } from "./needs-sidebar";
 import { AgentDrawer } from "./agent-drawer";
 import { Dropdown, DropdownChevron, DropdownItem } from "./dropdown";
@@ -30,10 +31,10 @@ const barColor: Record<Agent["state"], string> = {
 };
 
 const SORT_ICONS = {
-  priority: ArrowDownWideNarrow,
-  amount: Euro,
-  progress: TrendingUp,
-  name: ArrowDownAZ,
+  priority: IcSortTopDown,
+  amount: IcEuro,
+  progress: IcGraphUp,
+  name: IcSortAlpha,
 } as const;
 
 function StatsCard() {
@@ -50,21 +51,25 @@ function StatsCard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-700">
-            <span
-              className={`h-2 w-2 rounded-full transition-colors duration-500 ${
-                demoBlocker ? "bg-rose-500" : "bg-teal-500"
-              }`}
-            />
+            {demoBlocker ? (
+              <span className="h-2 w-2 rounded-full bg-rose-500 transition-colors duration-500" />
+            ) : c.needs > 0 ? (
+              <AgentBuddyInline size={17} />
+            ) : (
+              <span className="h-2 w-2 rounded-full bg-teal-500 transition-colors duration-500" />
+            )}
             {demoBlocker
               ? "All agents paused"
-              : `${writing} agent${writing === 1 ? "" : "s"} writing now`}
+              : c.needs > 0
+                ? `${c.needs} agent${c.needs === 1 ? " is" : "s are"} waiting for you`
+                : `${writing} agent${writing === 1 ? "" : "s"} writing now`}
           </div>
-          <h2 className="mt-2 text-[26px] font-extrabold tracking-tight text-slate-900 sm:text-[30px]">
+          <h2 className="mt-2 text-[26px] font-bold tracking-tight text-slate-900 sm:text-[30px]">
             {ready} of {c.total} applications ready
           </h2>
         </div>
         <div className="text-right">
-          <div className="text-[30px] leading-none font-extrabold tracking-tight text-blue-600 sm:text-[34px]">
+          <div className="text-[30px] leading-none font-bold tracking-tight text-blue-600 sm:text-[34px]">
             {overall}%
           </div>
           <div className="mt-1.5 text-xs text-slate-500">overall written</div>
@@ -105,28 +110,33 @@ function StatsCard() {
 function FeedCard() {
   const { feed, launched } = useGrant();
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-        <Radio className="h-4 w-4 text-blue-600" />
+        <IcRadar size={16} className="text-blue-600" />
         Live from the agents
       </div>
       {!launched || feed.length === 0 ? (
-        <p className="mt-4 text-[13px] text-slate-500">Agents are reading the funder guidelines…</p>
+        <div className="mt-4 flex flex-1 items-center gap-4">
+          <AgentBuddy size={52} mood="working" seed={3} />
+          <p className="text-[13px] leading-snug text-slate-500">
+            The agents are reading the funder guidelines…
+          </p>
+        </div>
       ) : (
         <ul className="mt-4 space-y-4">
           {feed.slice(0, 4).map((e) => (
             <li key={e.id} className="animate-feed-in flex items-start gap-3">
               {e.kind === "blocked" ? (
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500">
-                  <OctagonPause className="h-4 w-4" />
+                  <IcPauseCircle size={16} />
                 </span>
               ) : e.kind === "finished" ? (
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <Check className="h-4 w-4" />
+                  <IcCheckCircle size={16} />
                 </span>
               ) : (
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                  <Paperclip className="h-4 w-4" />
+                  <IcPaperclip size={15} />
                 </span>
               )}
               <p className="pt-1 text-[13px] leading-snug text-slate-600">
@@ -202,11 +212,11 @@ function FilterBar() {
           align="right"
           trigger={(open) => (
             <span
-              className={`flex items-center gap-2 rounded-full border bg-white py-2 pr-2.5 pl-3.5 text-sm font-semibold shadow-sm transition-all duration-300 ${
+              className={`flex items-center gap-2 rounded-full border bg-white py-2 pr-2.5 pl-3.5 text-sm font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 ${
                 open ? "border-blue-300 bg-blue-50/50" : "border-slate-200 text-slate-600 hover:border-slate-300"
               }`}
             >
-              <ArrowUpDown className={`h-3.5 w-3.5 ${open ? "text-blue-600" : "text-slate-400"}`} />
+              <IcSort size={14} className={open ? "text-blue-600" : "text-slate-400"} />
               <span className="hidden sm:inline">Sort ·</span> {activeSort.label}
               <DropdownChevron open={open} />
             </span>
@@ -231,7 +241,7 @@ function FilterBar() {
                           s.id === sort ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"
                         }`}
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon size={15} />
                       </span>
                     }
                     title={s.label}
@@ -244,7 +254,7 @@ function FilterBar() {
         </Dropdown>
 
         {/* Cards / Matrix */}
-        <div className="flex items-center rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="flex items-center rounded-full border border-slate-200 bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <button
             onClick={() => setMode("cards")}
             aria-pressed={mode === "cards"}
@@ -252,7 +262,7 @@ function FilterBar() {
               mode === "cards" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            <LayoutGrid className="h-4 w-4" />
+            <IcWidget size={15} />
             Cards
           </button>
           <button
@@ -262,7 +272,7 @@ function FilterBar() {
               mode === "matrix" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            <Rows3 className="h-4 w-4" />
+            <IcList size={15} />
             Matrix
           </button>
         </div>
@@ -340,12 +350,10 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
                     a.state === "needs" ? "bg-amber-50/50" : ""
                   }`}
                 >
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-3.5">
                     <div className="flex items-center gap-3">
                       <div className="relative shrink-0">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">
-                          {a.initials}
-                        </div>
+                        <AgentBuddy size={30} float={false} seed={a.id} className="ml-0.5" />
                         <span
                           className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${stateDot[a.state]}`}
                         />
@@ -375,7 +383,7 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
                   </td>
                   <td className="px-4 py-4">{statusChipMatrix(a)}</td>
                   <td className="px-4 py-4">
-                    <ChevronRight className="h-4 w-4 text-slate-300" />
+                    <IcAltArrowRight size={15} className="text-slate-300" />
                   </td>
                 </tr>
               );

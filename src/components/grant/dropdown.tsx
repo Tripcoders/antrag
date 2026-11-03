@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { IcAltArrowDown, IcCheck } from "@/components/icons/solar";
 import { cn } from "@/lib/utils";
 
 /**
@@ -94,8 +94,8 @@ export function Dropdown({
           role="listbox"
           aria-label={label}
           className={cn(
-            "absolute top-full z-50 mt-2.5 origin-top overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-1.5",
-            "shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-8px_rgba(15,23,42,0.12),0_28px_64px_-24px_rgba(35,94,231,0.14)]",
+            "absolute top-full z-50 mt-2.5 origin-top overflow-hidden rounded-[20px] border border-slate-200/70 bg-white p-1.5",
+            "shadow-[0_1px_2px_rgba(15,23,42,0.03),0_10px_28px_-10px_rgba(15,23,42,0.09),0_24px_56px_-24px_rgba(35,94,231,0.10)]",
             panelWidth,
             align === "right" ? "right-0" : "left-0",
             open ? "animate-dropdown-in" : "animate-dropdown-out"
@@ -138,9 +138,10 @@ export function DropdownItem({ index = 0, icon, title, subtitle, active, onClick
           </span>
         )}
       </span>
-      <Check
+      <IcCheck
+        size={15}
         className={cn(
-          "h-4 w-4 shrink-0 text-blue-600 transition-all duration-300",
+          "shrink-0 text-blue-600 transition-all duration-300",
           active ? "scale-100 opacity-100" : "scale-50 opacity-0"
         )}
       />
@@ -159,9 +160,10 @@ export function DropdownLabel({ children }: { children: ReactNode }) {
 /** The little chevron that gently tips over when the dropdown opens. */
 export function DropdownChevron({ open }: { open: boolean }) {
   return (
-    <ChevronDown
+    <IcAltArrowDown
+      size={15}
       className={cn(
-        "h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "shrink-0 text-slate-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
         open && "rotate-180"
       )}
     />

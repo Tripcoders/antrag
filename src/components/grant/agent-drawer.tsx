@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Send, MessageSquareQuote, MessageCircle, Check } from "lucide-react";
+import { IcCloseCircle, IcSend, IcQuote, IcCheckCircle, IcRestart, IcQuestion, IcDocumentText, IcFileCheck } from "@/components/icons/solar";
 import { useGrant, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS, formatEur } from "@/lib/grant-data";
-import { stateDot } from "./agent-card";
+import { stateDot, moodOf } from "./agent-card";
+import { AgentBuddy } from "./agent-buddy";
 
 export function AgentDrawer() {
   const { agents, openAgentId, openAgent, docs, resolveDoc, submitAnswer } = useGrant();
@@ -86,54 +87,55 @@ export function AgentDrawer() {
           {/* Header */}
           <div className="flex items-start gap-3.5">
             <div className="relative shrink-0">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[15px] font-bold text-blue-700">
-                {a.initials}
-              </div>
+              <AgentBuddy size={54} mood={moodOf(a)} seed={a.id} float={false} />
               <span
                 className={`absolute -right-0.5 -bottom-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-white ${stateDot[a.state]}`}
               />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 pt-1">
               <div className="text-xs text-slate-500">
                 APP-{String(a.id).padStart(3, "0")} · {formatEur(a.amount)}
               </div>
-              <h2 className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-slate-900">{a.funder}</h2>
+              <h2 className="mt-0.5 truncate text-xl font-bold tracking-tight text-slate-900">{a.funder}</h2>
               <p className="mt-0.5 text-[13px] text-slate-500">{a.program}</p>
             </div>
             <button
               onClick={close}
               aria-label="Close"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-300 hover:rotate-90 hover:bg-slate-50"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 hover:rotate-90 hover:bg-slate-50"
             >
-              <X className="h-4 w-4" />
+              <IcCloseCircle size={16} />
             </button>
           </div>
 
-          {/* Agent says */}
-          <div className="mt-6 rounded-xl bg-blue-50/80 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                <MessageSquareQuote className="h-4 w-4 text-blue-600" />
-                Agent says
-              </span>
-              <Chip a={a} />
+          {/* The agent talks to you — buddy + speech bubble */}
+          <div className="mt-6 flex items-start gap-3">
+            <AgentBuddy size={44} mood={moodOf(a)} seed={a.id} className="mt-1" />
+            <div className="relative flex-1 rounded-2xl rounded-tl-md bg-blue-50/80 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
+                  <IcQuote size={15} className="text-blue-600" />
+                  Agent says
+                </span>
+                <Chip a={a} />
+              </div>
+              <p className="mt-2.5 text-[13.5px] leading-relaxed text-slate-700">
+                {a.state === "drafting"
+                  ? WORK_STEPS[a.step - 1].detail.replace("the funder guidelines", `the ${a.funder} guidelines`)
+                  : a.state === "needs"
+                    ? q!.text
+                    : a.state === "blocked"
+                      ? PORTAL_ERROR
+                      : DONE_TEXT}
+              </p>
             </div>
-            <p className="mt-2.5 text-[13.5px] leading-relaxed text-slate-700">
-              {a.state === "drafting"
-                ? WORK_STEPS[a.step - 1].detail.replace("the funder guidelines", `the ${a.funder} guidelines`)
-                : a.state === "needs"
-                  ? q!.text
-                  : a.state === "blocked"
-                    ? PORTAL_ERROR
-                    : DONE_TEXT}
-            </p>
           </div>
 
-          {/* Your answer */}
+          {/* Your answer — the whole team waits until you respond */}
           {a.state === "needs" && q && (
             <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50/40 p-4">
               <div className="flex items-center gap-1.5 text-sm font-bold text-amber-800">
-                <MessageCircle className="h-4 w-4 text-amber-600" />
+                <IcQuestion size={15} className="text-amber-600" />
                 Your answer · {q.topic}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -147,7 +149,7 @@ export function AgentDrawer() {
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
                       choice === s
                         ? "border-amber-500 bg-amber-500 text-white shadow-[0_4px_12px_-4px_rgba(245,158,11,0.5)]"
-                        : "border-amber-300 bg-white text-slate-700 hover:border-amber-400 hover:shadow-sm"
+                        : "border-amber-300 bg-white text-slate-700 hover:border-amber-400 hover:shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
                     }`}
                   >
                     {s}
@@ -173,7 +175,7 @@ export function AgentDrawer() {
                     : "cursor-not-allowed bg-slate-100 text-slate-400"
                 }`}
               >
-                <Send className="h-4 w-4" />
+                <IcSend size={15} />
                 Submit Response &amp; Resume Agent
               </button>
             </div>
@@ -188,12 +190,13 @@ export function AgentDrawer() {
               }}
               className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] transition-all duration-300 hover:bg-blue-700"
             >
+              <IcRestart size={15} />
               Retry with PDF/A
             </button>
           )}
 
           {/* Work plan */}
-          <h3 className="mt-8 text-sm font-extrabold text-slate-900">Work plan</h3>
+          <h3 className="mt-8 text-sm font-bold text-slate-900">Work plan</h3>
           <div className="relative mt-5">
             <div className="absolute top-2 bottom-2 left-[11px] w-px bg-slate-200" />
             <ul className="space-y-6">
@@ -212,7 +215,7 @@ export function AgentDrawer() {
                       }`}
                     >
                       {done ? (
-                        <Check className="h-3.5 w-3.5" />
+                        <IcCheckCircle size={13} />
                       ) : active ? (
                         <span className="h-2 w-2 rounded-full bg-amber-500" />
                       ) : null}
@@ -241,7 +244,7 @@ export function AgentDrawer() {
 
           {/* Documents it uses */}
           <div className="mt-8 flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-slate-900">Documents it uses</h3>
+            <h3 className="text-sm font-bold text-slate-900">Documents it uses</h3>
             {needYou > 0 && (
               <span className="text-xs font-bold text-amber-600">
                 {needYou} need{needYou === 1 ? "s" : ""} you
@@ -256,7 +259,7 @@ export function AgentDrawer() {
                     d.status === "verified" ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600"
                   }`}
                 >
-                  <Check className="h-4.5 w-4.5" />
+                  {d.status === "verified" ? <IcFileCheck size={16} /> : <IcDocumentText size={16} />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
@@ -274,13 +277,13 @@ export function AgentDrawer() {
                       <div className="mt-3 flex gap-2">
                         <button
                           onClick={() => resolveDoc(d.id, "verified")}
-                          className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:bg-blue-700"
+                          className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-all duration-300 hover:bg-blue-700"
                         >
                           Confirm
                         </button>
                         <button
                           onClick={() => resolveDoc(d.id, "verified")}
-                          className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:bg-slate-50"
+                          className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 hover:bg-slate-50"
                         >
                           Upload newer
                         </button>

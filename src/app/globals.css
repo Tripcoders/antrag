@@ -6,7 +6,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Euclid Circular A", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -121,15 +121,48 @@
   }
 }
 
-/* Self-hosted Plus Jakarta Sans (recreation of the reference app) */
+/* ════════════════════════════════════════════════════════════════════════
+   Typography — Euclid Circular A, self-hosted (public/fonts).
+   Geometric, circular, clean. Jakarta stays as a graceful fallback.
+   ════════════════════════════════════════════════════════════════════════ */
+@font-face {
+  font-family: "Euclid Circular A";
+  src: url("/fonts/euclid-circular-a-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Euclid Circular A";
+  src: url("/fonts/euclid-circular-a-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Euclid Circular A";
+  src: url("/fonts/euclid-circular-a-SemiBold.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Euclid Circular A";
+  src: url("/fonts/euclid-circular-a-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 html {
-  font-family: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Euclid Circular A", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 /* ════════════════════════════════════════════════════════════════════════
    Motion system — slow, subtle, natural.
    Everything eases out softly (cubic-bezier(0.16,1,0.3,1) / (0.22,1,0.36,1));
-   nothing loops except the whisper-quiet working-ring on drafting agents.
+   nothing loops except the whisper-quiet working-ring and the mascot's
+   occasional blink. Motion is presence, never noise.
    ════════════════════════════════════════════════════════════════════════ */
 
 @keyframes fade-in {
@@ -177,24 +210,6 @@ html {
   to { transform: translateX(0); }
 }
 
-/* Preloader: the mark fills bottom-up, the wordmark wipes in from the left */
-@keyframes logo-fill {
-  from { clip-path: inset(100% 0 0 0); }
-  to { clip-path: inset(-2% 0 0 0); }
-}
-
-@keyframes logo-wipe {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 -2% 0 0); }
-}
-
-@keyframes logo-baseline {
-  0% { width: 0; opacity: 0; }
-  35% { width: 0; opacity: 0; }
-  70% { width: 200px; opacity: 1; }
-  100% { width: 200px; opacity: 1; }
-}
-
 .animate-fade-in { animation: fade-in 0.45s ease both; }
 .animate-header-in { animation: header-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-view-enter { animation: view-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -202,10 +217,6 @@ html {
 .animate-drawer-in { animation: drawer-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-dropdown-in { animation: dropdown-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-dropdown-out { animation: dropdown-out 0.18s cubic-bezier(0.4, 0, 1, 1) both; }
-
-.logo-fill { animation: logo-fill 1.15s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both; }
-.logo-wipe { animation: logo-wipe 0.85s cubic-bezier(0.65, 0, 0.35, 1) 1.3s both; }
-.logo-baseline { animation: logo-baseline 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both; }
 
 /* Dropdown items slide in one after another, a few milliseconds apart */
 .drop-item {
@@ -272,7 +283,73 @@ html {
   pointer-events: none;
 }
 
-/* Respect users who prefer stillness */
+/* ════════════════════════════════════════════════════════════════════════
+   Preloader — the official logo fades in, rises up, then FILLS IN
+   bottom-up like liquid. No spinner, no bounce: quiet and deliberate.
+   ════════════════════════════════════════════════════════════════════════ */
+@keyframes pre-rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pre-fill {
+  from { clip-path: inset(101% 0 -2% 0); }
+  to { clip-path: inset(-2% 0 -2% 0); }
+}
+
+@keyframes pre-word {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pre-baseline {
+  0% { width: 0; opacity: 0; }
+  30% { width: 0; opacity: 0; }
+  65% { width: 220px; opacity: 1; }
+  100% { width: 220px; opacity: 1; }
+}
+
+.pre-rise { animation: pre-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+.pre-fill { animation: pre-fill 1.25s cubic-bezier(0.65, 0, 0.35, 1) 0.55s both; }
+.pre-word { animation: pre-word 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1.35s both; }
+.pre-baseline { animation: pre-baseline 2.3s cubic-bezier(0.65, 0, 0.35, 1) 0.35s both; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Agent buddy — the little worker. It blinks, breathes and, when it
+   needs you, gently holds up a question mark. Everything is slow.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Blink: the closed-eyes layer is invisible except for a beat (~180ms) */
+@keyframes buddy-blink {
+  0%, 91.5%, 100% { opacity: 0; }
+  93%, 96.5% { opacity: 1; }
+}
+
+/* Idle breathing — two pixels of air, six seconds */
+@keyframes buddy-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* The question card floats above the buddy's head */
+@keyframes buddy-ask {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.96; }
+  50% { transform: translateY(-2.5px) scale(1.05); opacity: 1; }
+}
+
+.buddy-blink {
+  animation: buddy-blink var(--blink-every, 5.6s) ease-in-out var(--blink-delay, 0s) infinite;
+}
+
+.buddy-float {
+  animation: buddy-float 6s ease-in-out infinite;
+}
+
+.buddy-ask {
+  animation: buddy-ask 3.4s ease-in-out infinite;
+}
+
+/* ── Respect users who prefer stillness ── */
 @media (prefers-reduced-motion: reduce) {
   .working-ring::after {
     animation: none;
@@ -288,15 +365,20 @@ html {
   .drop-item,
   .stagger > *,
   .stagger-grid > *,
-  .logo-fill,
-  .logo-wipe,
-  .logo-baseline {
+  .buddy-blink,
+  .buddy-float,
+  .buddy-ask,
+  .pre-rise,
+  .pre-fill,
+  .pre-word,
+  .pre-baseline {
     animation: none;
   }
   .stagger > *,
   .stagger-grid > *,
-  .logo-fill,
-  .logo-wipe {
+  .pre-rise,
+  .pre-fill,
+  .pre-word {
     opacity: 1;
     clip-path: none;
   }
