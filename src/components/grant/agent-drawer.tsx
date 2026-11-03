@@ -1,26 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Send, MessageSquareQuote, MessageCircle, Check } from "lucide-react";
-import { useGrant, Agent } from "@/lib/sim-store";
+import { useGrant, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS, formatEur } from "@/lib/grant-data";
-import { AgentPanelBody, segFill, stateDot } from "./agent-card";
+import { stateDot } from "./agent-card";
 
 export function AgentDrawer() {
   const { agents, openAgentId, openAgent, docs, resolveDoc, submitAnswer } = useGrant();
-  const a = agents.find((x) => x.id === openAgentId);
+  const live = agents.find((x) => x.id === openAgentId) ?? null;
+
+  // Keep the last agent rendered while the drawer slides out.
+  const [a, setA] = useState<Agent | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    if (live) {
+      setA(live);
+      setMounted(true);
+      return;
+    }
+    const t = setTimeout(() => {
+      setMounted(false);
+      setA(null);
+    }, 430);
+    return () => clearTimeout(t);
+  }, [live]);
+
   const [freeText, setFreeText] = useState("");
   const [choice, setChoice] = useState<string | null>(null);
 
-  if (!a) return null;
+  // Reset the answer form whenever a different agent opens
+  useEffect(() => {
+    setChoice(null);
+    setFreeText("");
+  }, [openAgentId]);
+
+  if (!mounted || !a) return null;
+
+  const closing = !live;
   const q = a.question !== undefined ? QUESTIONS[a.question] : null;
   const canSubmit = a.state === "needs" && (choice !== null || freeText.trim().length > 0);
 
-  const close = () => {
-    openAgent(null);
-    setChoice(null);
-    setFreeText("");
-  };
+  const close = () => openAgent(null);
 
   const submit = () => {
     if (!canSubmit) return;
@@ -33,10 +55,26 @@ export function AgentDrawer() {
   const needYou = usedDocs.filter((d) => d.status !== "verified").length;
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${a.funder} application`}>
-      <div className="absolute inset-0 bg-slate-900/20" onClick={close} />
-      <div className="absolute top-0 right-0 flex h-full w-full max-w-[460px] flex-col bg-white shadow-2xl">
-        <div className="flex-1 overflow-y-auto px-7 pt-7 pb-7">
+    <div
+      className={`fixed inset-0 z-50 ${closing ? "pointer-events-none" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${a.funder} application`}
+    >
+      <div
+        className={`absolute inset-0 bg-slate-900/25 ${
+          closing ? "opacity-0 transition-opacity duration-400" : "animate-fade-in"
+        }`}
+        onClick={close}
+      />
+      <aside
+        className={`absolute top-0 right-0 flex h-full w-full max-w-[460px] flex-col bg-white shadow-[-24px_0_64px_-24px_rgba(15,23,42,0.28)] ${
+          closing
+            ? "translate-x-full transition-transform duration-[430ms] ease-[cubic-bezier(0.4,0,1,1)]"
+            : "animate-drawer-in"
+        }`}
+      >
+        <div key={a.id} className="stagger flex-1 overflow-y-auto px-7 pt-7 pb-7">
           {/* Header */}
           <div className="flex items-start gap-3.5">
             <div className="relative shrink-0">
@@ -57,7 +95,7 @@ export function AgentDrawer() {
             <button
               onClick={close}
               aria-label="Close"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:bg-slate-50"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-300 hover:rotate-90 hover:bg-slate-50"
             >
               <X className="h-4 w-4" />
             </button>
@@ -98,10 +136,10 @@ export function AgentDrawer() {
                       setChoice(s);
                       setFreeText("");
                     }}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
                       choice === s
-                        ? "border-amber-500 bg-amber-500 text-white"
-                        : "border-amber-300 bg-white text-slate-700 hover:border-amber-400"
+                        ? "border-amber-500 bg-amber-500 text-white shadow-[0_4px_12px_-4px_rgba(245,158,11,0.5)]"
+                        : "border-amber-300 bg-white text-slate-700 hover:border-amber-400 hover:shadow-sm"
                     }`}
                   >
                     {s}
@@ -116,14 +154,14 @@ export function AgentDrawer() {
                 }}
                 placeholder="Or write your own answer"
                 rows={3}
-                className="mt-3 w-full resize-none rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+                className="mt-3 w-full resize-none rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-800 transition-colors duration-300 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
               />
               <button
                 onClick={submit}
                 disabled={!canSubmit}
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold transition-colors ${
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold transition-all duration-300 ${
                   canSubmit
-                    ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700"
+                    ? "cursor-pointer bg-blue-600 text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] hover:bg-blue-700"
                     : "cursor-not-allowed bg-slate-100 text-slate-400"
                 }`}
               >
@@ -140,7 +178,7 @@ export function AgentDrawer() {
                 useGrant.getState().retry(a.id);
                 close();
               }}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
+              className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] transition-all duration-300 hover:bg-blue-700"
             >
               Retry with PDF/A
             </button>
@@ -157,7 +195,7 @@ export function AgentDrawer() {
                 return (
                   <li key={s.name} className="relative flex gap-3.5">
                     <span
-                      className={`relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                      className={`relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-500 ${
                         done
                           ? "border-2 border-emerald-500 bg-white text-emerald-600"
                           : active
@@ -173,7 +211,7 @@ export function AgentDrawer() {
                     </span>
                     <div className="min-w-0">
                       <div
-                        className={`text-sm leading-6 ${
+                        className={`text-sm leading-6 transition-colors duration-500 ${
                           active
                             ? "font-bold text-slate-900"
                             : done
@@ -206,7 +244,7 @@ export function AgentDrawer() {
             {usedDocs.map((d) => (
               <li key={d.id} className="flex gap-3">
                 <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-500 ${
                     d.status === "verified" ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600"
                   }`}
                 >
@@ -228,13 +266,13 @@ export function AgentDrawer() {
                       <div className="mt-3 flex gap-2">
                         <button
                           onClick={() => resolveDoc(d.id, "verified")}
-                          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                          className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:bg-blue-700"
                         >
                           Confirm
                         </button>
                         <button
                           onClick={() => resolveDoc(d.id, "verified")}
-                          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+                          className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:bg-slate-50"
                         >
                           Upload newer
                         </button>
@@ -246,7 +284,7 @@ export function AgentDrawer() {
             ))}
           </ul>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

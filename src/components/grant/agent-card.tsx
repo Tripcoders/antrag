@@ -1,6 +1,6 @@
 "use client";
 
-import { Paperclip, ChevronRight, Loader2, TriangleAlert, CircleAlert, Check } from "lucide-react";
+import { Paperclip, ChevronRight, TriangleAlert, CircleAlert, Check } from "lucide-react";
 import { Agent, useGrant } from "@/lib/sim-store";
 import { formatEur, QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS } from "@/lib/grant-data";
 
@@ -21,8 +21,8 @@ export const segFill: Record<string, string> = {
 export function StateChip({ state }: { state: Agent["state"] }) {
   if (state === "drafting")
     return (
-      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-blue-100 px-1 py-0.5 text-[9.5px] font-semibold text-blue-700">
-        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10.5px] font-semibold text-blue-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
         Drafting
       </span>
     );
@@ -116,8 +116,12 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
   return (
     <article
       onClick={() => onOpen(a.id)}
-      className={`cursor-pointer rounded-2xl border bg-white p-5 transition-all duration-150 hover:shadow-md ${
-        a.state === "needs" ? "border-amber-300 ring-1 ring-amber-200" : "border-slate-200"
+      className={`relative cursor-pointer rounded-2xl border bg-white p-5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-18px_rgba(15,23,42,0.18)] ${
+        a.state === "needs"
+          ? "border-amber-300 ring-1 ring-amber-200"
+          : a.state === "drafting"
+            ? "working-ring border-blue-200/70"
+            : "border-slate-200"
       }`}
     >
       <div className="flex items-center gap-3">
@@ -143,14 +147,16 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
         {WORK_STEPS.map((s, i) => (
           <span
             key={i}
-            className={`h-1 flex-1 rounded-full ${a.progress >= s.base ? segFill[a.state] : "bg-slate-100"}`}
+            className={`h-1 flex-1 rounded-full transition-colors duration-700 ${
+              a.progress >= s.base ? segFill[a.state] : "bg-slate-100"
+            }`}
           />
         ))}
       </div>
 
       <div className="mt-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-bold text-slate-900">{formatEur(a.amount)}</span>
+          <span className="text-sm font-bold tabular-nums text-slate-900">{formatEur(a.amount)}</span>
           <span className="flex items-center gap-1 text-xs text-slate-500">
             <Paperclip className="h-3 w-3" />
             {a.docs} {a.docs === 1 ? "doc" : "docs"} open
@@ -165,10 +171,10 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
               onOpen(a.id);
             }
           }}
-          className={`flex items-center gap-0.5 text-xs font-bold ${action.cls}`}
+          className={`group/act flex cursor-pointer items-center gap-0.5 text-xs font-bold ${action.cls}`}
         >
           {action.label}
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/act:translate-x-0.5" />
         </button>
       </div>
     </article>

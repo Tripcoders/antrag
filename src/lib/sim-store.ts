@@ -10,6 +10,7 @@ import {
   POOL,
   PORTAL_ERROR,
   QUESTIONS,
+  SortId,
   WORK_STEPS,
   WORKSPACES,
 } from "./grant-data";
@@ -45,7 +46,8 @@ export type CardsMode = "cards" | "matrix";
 interface GrantStore {
   view: View;
   selectedStrategy: string;
-  workspace: string;
+  workspaceId: string;
+  sort: SortId;
   demoBlocker: boolean;
   launched: boolean;
   tick: number;
@@ -59,7 +61,8 @@ interface GrantStore {
   setView: (v: View) => void;
   selectStrategy: (id: string) => void;
   launch: (id: string) => void;
-  setWorkspace: (w: string) => void;
+  setWorkspace: (id: string) => void;
+  setSort: (s: SortId) => void;
   toggleBlocker: () => void;
   setFilter: (f: CardFilter) => void;
   setMode: (m: CardsMode) => void;
@@ -109,7 +112,8 @@ const buildAgents = (seed: number): Agent[] => {
 export const useGrant = create<GrantStore>((set, get) => ({
   view: "strategy",
   selectedStrategy: "anchor",
-  workspace: WORKSPACES[0],
+  workspaceId: WORKSPACES[0].id,
+  sort: "priority",
   demoBlocker: false,
   launched: false,
   tick: 0,
@@ -139,7 +143,8 @@ export const useGrant = create<GrantStore>((set, get) => ({
     startTicker();
   },
 
-  setWorkspace: (workspace) => set({ workspace }),
+  setWorkspace: (workspaceId) => set({ workspaceId }),
+  setSort: (sort) => set({ sort }),
 
   toggleBlocker: () => {
     const on = !get().demoBlocker;

@@ -3,10 +3,56 @@
 export const PROJECT_NAME = "Offene Werkstatt Neukölln 2026–2028";
 export const TOTAL_BUDGET = 500000;
 
-export const WORKSPACES = [
-  "Jugendzentrum Neukölln e.V.",
-  "Tafel Leipzig e.V.",
-  "Bildungsbrücke Ruhr gGmbH",
+// ─── Workspaces (header dropdown) ───────────────────────────────────────────
+
+export interface Workspace {
+  id: string;
+  name: string;
+  initials: string;
+  members: number;
+  projects: number;
+  city: string;
+}
+
+export const WORKSPACES: Workspace[] = [
+  {
+    id: "jzn",
+    name: "Jugendzentrum Neukölln e.V.",
+    initials: "JN",
+    members: 14,
+    projects: 3,
+    city: "Berlin",
+  },
+  {
+    id: "tafel",
+    name: "Tafel Leipzig e.V.",
+    initials: "TL",
+    members: 26,
+    projects: 5,
+    city: "Leipzig",
+  },
+  {
+    id: "bruecke",
+    name: "Bildungsbrücke Ruhr gGmbH",
+    initials: "BR",
+    members: 9,
+    projects: 2,
+    city: "Essen",
+  },
+];
+
+export const workspaceSubtitle = (w: Workspace) =>
+  `${w.members} members · ${w.projects} funded projects · ${w.city}`;
+
+// ─── Agent list sorting (agents view dropdown) ─────────────────────────────
+
+export type SortId = "priority" | "amount" | "progress" | "name";
+
+export const SORTS: { id: SortId; label: string; hint: string }[] = [
+  { id: "priority", label: "Priority", hint: "Needs you first" },
+  { id: "amount", label: "Requested amount", hint: "Highest first" },
+  { id: "progress", label: "Progress", hint: "Furthest along first" },
+  { id: "name", label: "Funder name", hint: "Alphabetical, A to Z" },
 ];
 
 // ─── Strategy view ──────────────────────────────────────────────────────────

@@ -125,3 +125,179 @@
 html {
   font-family: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Motion system — slow, subtle, natural.
+   Everything eases out softly (cubic-bezier(0.16,1,0.3,1) / (0.22,1,0.36,1));
+   nothing loops except the whisper-quiet working-ring on drafting agents.
+   ════════════════════════════════════════════════════════════════════════ */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes header-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes view-enter {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes feed-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes dropdown-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
+@keyframes drop-item-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* Preloader: the mark fills bottom-up, the wordmark wipes in from the left */
+@keyframes logo-fill {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(-2% 0 0 0); }
+}
+
+@keyframes logo-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 -2% 0 0); }
+}
+
+@keyframes logo-baseline {
+  0% { width: 0; opacity: 0; }
+  35% { width: 0; opacity: 0; }
+  70% { width: 200px; opacity: 1; }
+  100% { width: 200px; opacity: 1; }
+}
+
+.animate-fade-in { animation: fade-in 0.45s ease both; }
+.animate-header-in { animation: header-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-view-enter { animation: view-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-feed-in { animation: feed-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-drawer-in { animation: drawer-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-dropdown-in { animation: dropdown-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-dropdown-out { animation: dropdown-out 0.18s cubic-bezier(0.4, 0, 1, 1) both; }
+
+.logo-fill { animation: logo-fill 1.15s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both; }
+.logo-wipe { animation: logo-wipe 0.85s cubic-bezier(0.65, 0, 0.35, 1) 1.3s both; }
+.logo-baseline { animation: logo-baseline 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both; }
+
+/* Dropdown items slide in one after another, a few milliseconds apart */
+.drop-item {
+  animation: drop-item-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(45ms * var(--i, 0));
+}
+
+/* Section-level stagger: children rise in, 80ms apart */
+.stagger > * {
+  animation: rise-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.07s; }
+.stagger > *:nth-child(2) { animation-delay: 0.15s; }
+.stagger > *:nth-child(3) { animation-delay: 0.23s; }
+.stagger > *:nth-child(4) { animation-delay: 0.31s; }
+.stagger > *:nth-child(5) { animation-delay: 0.39s; }
+.stagger > *:nth-child(6) { animation-delay: 0.47s; }
+.stagger > *:nth-child(7) { animation-delay: 0.55s; }
+.stagger > *:nth-child(n + 8) { animation-delay: 0.62s; }
+
+/* Grid stagger for cards: a touch slower, more air between items */
+.stagger-grid > * {
+  animation: rise-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stagger-grid > *:nth-child(1) { animation-delay: 0.16s; }
+.stagger-grid > *:nth-child(2) { animation-delay: 0.28s; }
+.stagger-grid > *:nth-child(3) { animation-delay: 0.40s; }
+.stagger-grid > *:nth-child(4) { animation-delay: 0.52s; }
+.stagger-grid > *:nth-child(n + 5) { animation-delay: 0.60s; }
+
+/* ── The working ring ──
+   A whisper of light that travels once around the card border every 7s.
+   Barely-there alpha, hairline width — presence, not noise. */
+@property --ring-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ring-rotate {
+  to { --ring-angle: 360deg; }
+}
+
+.working-ring::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 19px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--ring-angle),
+    rgba(37, 99, 235, 0) 0deg,
+    rgba(37, 99, 235, 0) 218deg,
+    rgba(37, 99, 235, 0.22) 285deg,
+    rgba(35, 94, 231, 0.42) 335deg,
+    rgba(37, 202, 229, 0.30) 352deg,
+    rgba(37, 99, 235, 0) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: ring-rotate 7s linear infinite;
+  pointer-events: none;
+}
+
+/* Respect users who prefer stillness */
+@media (prefers-reduced-motion: reduce) {
+  .working-ring::after {
+    animation: none;
+    background: none;
+  }
+  .animate-fade-in,
+  .animate-header-in,
+  .animate-view-enter,
+  .animate-feed-in,
+  .animate-drawer-in,
+  .animate-dropdown-in,
+  .animate-dropdown-out,
+  .drop-item,
+  .stagger > *,
+  .stagger-grid > *,
+  .logo-fill,
+  .logo-wipe,
+  .logo-baseline {
+    animation: none;
+  }
+  .stagger > *,
+  .stagger-grid > *,
+  .logo-fill,
+  .logo-wipe {
+    opacity: 1;
+    clip-path: none;
+  }
+}

@@ -38,11 +38,11 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
   });
 
   return (
-    <aside className="rounded-2xl border border-slate-200 bg-white p-6">
+    <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-slate-900">Needs from you</h2>
         <span
-          className={`flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold ${
+          className={`flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums transition-colors duration-500 ${
             totalNeeds > 0 ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-500"
           }`}
         >
@@ -68,7 +68,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                 <li key={a.id}>
                   <button
                     onClick={() => onOpenAgent(a.id)}
-                    className="group flex w-full items-start gap-2.5 text-left"
+                    className="group -mx-1.5 flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-300 hover:bg-slate-50"
                   >
                     <MiniAvatar a={a} />
                     <span className="min-w-0 flex-1">
@@ -77,7 +77,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                         {QUESTIONS[a.question ?? 0].text}
                       </span>
                     </span>
-                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-slate-500" />
+                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-slate-500" />
                   </button>
                 </li>
               ))}
@@ -131,7 +131,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                 {d.status === "upload" && (
                   <button
                     onClick={() => resolveDoc(d.id, "verified")}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+                    className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:border-slate-300 hover:bg-slate-50"
                   >
                     <CloudUpload className="h-4 w-4 text-slate-500" />
                     Upload file

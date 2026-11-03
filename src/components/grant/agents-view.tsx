@@ -9,12 +9,18 @@ import {
   Rows3,
   ChevronRight,
   OctagonPause,
+  ArrowUpDown,
+  ArrowDownWideNarrow,
+  CircleEuro,
+  TrendingUp,
+  ArrowDownAZ,
 } from "lucide-react";
-import { useGrant, countsOf, Agent } from "@/lib/sim-store";
-import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur } from "@/lib/grant-data";
+import { useGrant, countsOf, type Agent } from "@/lib/sim-store";
+import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur, SORTS } from "@/lib/grant-data";
 import { AgentCard, segFill, stateDot } from "./agent-card";
 import { NeedsSidebar } from "./needs-sidebar";
 import { AgentDrawer } from "./agent-drawer";
+import { Dropdown, DropdownChevron, DropdownItem } from "./dropdown";
 
 const barColor: Record<Agent["state"], string> = {
   needs: "bg-amber-400",
@@ -22,6 +28,13 @@ const barColor: Record<Agent["state"], string> = {
   drafting: "bg-blue-600",
   complete: "bg-emerald-500",
 };
+
+const SORT_ICONS = {
+  priority: ArrowDownWideNarrow,
+  amount: CircleEuro,
+  progress: TrendingUp,
+  name: ArrowDownAZ,
+} as const;
 
 function StatsCard() {
   const { agents, demoBlocker } = useGrant();
@@ -33,23 +46,18 @@ function StatsCard() {
     : 0;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6">
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-700">
-            <span className="relative flex h-2 w-2">
-              <span
-                className={`absolute inline-flex h-full w-full rounded-full ${
-                  demoBlocker ? "bg-rose-400" : "bg-teal-500"
-                } ${writing > 0 && !demoBlocker ? "animate-ping opacity-60" : ""}`}
-              />
-              <span
-                className={`relative inline-flex h-2 w-2 rounded-full ${
-                  demoBlocker ? "bg-rose-500" : "bg-teal-500"
-                }`}
-              />
-            </span>
-            {writing} agent{writing === 1 ? "" : "s"} writing now
+            <span
+              className={`h-2 w-2 rounded-full transition-colors duration-500 ${
+                demoBlocker ? "bg-rose-500" : "bg-teal-500"
+              }`}
+            />
+            {demoBlocker
+              ? "All agents paused"
+              : `${writing} agent${writing === 1 ? "" : "s"} writing now`}
           </div>
           <h2 className="mt-2 text-[26px] font-extrabold tracking-tight text-slate-900 sm:text-[30px]">
             {ready} of {c.total} applications ready
@@ -68,7 +76,7 @@ function StatsCard() {
           <div key={a.id} className="relative h-full flex-1">
             <div className="absolute inset-0 rounded-full bg-slate-100/80" />
             <div
-              className={`absolute right-0 bottom-0 left-0 rounded-full transition-all duration-700 ${barColor[a.state]}`}
+              className={`absolute right-0 bottom-0 left-0 rounded-full transition-all duration-1000 ease-out ${barColor[a.state]}`}
               style={{ height: `${Math.max(6, a.progress)}%` }}
             />
           </div>
@@ -97,7 +105,7 @@ function StatsCard() {
 function FeedCard() {
   const { feed, launched } = useGrant();
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6">
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
         <Radio className="h-4 w-4 text-blue-600" />
         Live from the agents
@@ -107,7 +115,7 @@ function FeedCard() {
       ) : (
         <ul className="mt-4 space-y-4">
           {feed.slice(0, 4).map((e) => (
-            <li key={e.id} className="flex items-start gap-3">
+            <li key={e.id} className="animate-feed-in flex items-start gap-3">
               {e.kind === "blocked" ? (
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500">
                   <OctagonPause className="h-4 w-4" />
@@ -146,7 +154,7 @@ function FeedCard() {
 }
 
 function FilterBar() {
-  const { filter, setFilter, mode, setMode, agents } = useGrant();
+  const { filter, setFilter, mode, setMode, agents, sort, setSort } = useGrant();
   const c = countsOf(agents);
   const tabs = [
     { id: "all" as const, label: "All", count: c.total },
@@ -154,6 +162,8 @@ function FilterBar() {
     { id: "drafting" as const, label: "Drafting", count: c.drafting },
     { id: "complete" as const, label: "Complete", count: c.complete },
   ];
+  const activeSort = SORTS.find((s) => s.id === sort) ?? SORTS[0];
+  const SortIcon = SORT_ICONS[activeSort.id];
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -162,13 +172,15 @@ function FilterBar() {
           <button
             key={t.id}
             onClick={() => setFilter(t.id)}
-            className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
-              filter === t.id ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+            className={`flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-300 ${
+              filter === t.id
+                ? "bg-slate-900 text-white shadow-[0_4px_12px_-4px_rgba(15,23,42,0.4)]"
+                : "text-slate-600 hover:bg-slate-100"
             }`}
           >
             {t.label}
             <span
-              className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+              className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors duration-300 ${
                 filter === t.id
                   ? "bg-white/20 text-white"
                   : t.id === "needs" && t.count > 0
@@ -182,25 +194,78 @@ function FilterBar() {
         ))}
       </div>
 
-      <div className="flex items-center rounded-full border border-slate-200 bg-white p-1 shadow-sm">
-        <button
-          onClick={() => setMode("cards")}
-          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-            mode === "cards" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
-          }`}
+      <div className="flex items-center gap-2.5">
+        {/* Sort dropdown card */}
+        <Dropdown
+          label="Sort agents"
+          panelWidth="w-[252px]"
+          align="right"
+          trigger={(open) => (
+            <span
+              className={`flex items-center gap-2 rounded-full border bg-white py-2 pr-2.5 pl-3.5 text-sm font-semibold shadow-sm transition-all duration-300 ${
+                open ? "border-blue-300 bg-blue-50/50" : "border-slate-200 text-slate-600 hover:border-slate-300"
+              }`}
+            >
+              <ArrowUpDown className={`h-3.5 w-3.5 ${open ? "text-blue-600" : "text-slate-400"}`} />
+              <span className="hidden sm:inline">Sort ·</span> {activeSort.label}
+              <DropdownChevron open={open} />
+            </span>
+          )}
         >
-          <LayoutGrid className="h-4 w-4" />
-          Cards
-        </button>
-        <button
-          onClick={() => setMode("matrix")}
-          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-            mode === "matrix" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <Rows3 className="h-4 w-4" />
-          Matrix
-        </button>
+          {(close) => (
+            <>
+              {SORTS.map((s, i) => {
+                const Icon = SORT_ICONS[s.id];
+                return (
+                  <DropdownItem
+                    key={s.id}
+                    index={i}
+                    active={s.id === sort}
+                    onClick={() => {
+                      setSort(s.id);
+                      close();
+                    }}
+                    icon={
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 ${
+                          s.id === sort ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                    }
+                    title={s.label}
+                    subtitle={s.hint}
+                  />
+                );
+              })}
+            </>
+          )}
+        </Dropdown>
+
+        {/* Cards / Matrix */}
+        <div className="flex items-center rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+          <button
+            onClick={() => setMode("cards")}
+            aria-pressed={mode === "cards"}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all duration-300 ${
+              mode === "cards" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            <LayoutGrid className="h-4 w-4" />
+            Cards
+          </button>
+          <button
+            onClick={() => setMode("matrix")}
+            aria-pressed={mode === "matrix"}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all duration-300 ${
+              mode === "matrix" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            <Rows3 className="h-4 w-4" />
+            Matrix
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -243,7 +308,7 @@ function statusChipMatrix(a: Agent) {
     );
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-blue-700">
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-600" />
+      <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
       Drafting
     </span>
   );
@@ -251,7 +316,7 @@ function statusChipMatrix(a: Agent) {
 
 function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => void }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[880px] text-left text-sm">
           <thead>
@@ -271,7 +336,7 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
                 <tr
                   key={a.id}
                   onClick={() => onOpen(a.id)}
-                  className={`cursor-pointer border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/80 ${
+                  className={`cursor-pointer border-b border-slate-50 transition-colors duration-200 last:border-0 hover:bg-slate-50/80 ${
                     a.state === "needs" ? "bg-amber-50/50" : ""
                   }`}
                 >
@@ -294,14 +359,14 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
                   <td className={`max-w-[240px] truncate px-4 py-4 text-[13px] font-medium ${st.cls}`}>
                     {st.text}
                   </td>
-                  <td className="px-4 py-4 font-semibold whitespace-nowrap text-slate-900">
+                  <td className="px-4 py-4 font-semibold whitespace-nowrap tabular-nums text-slate-900">
                     {formatEur(a.amount)}
                   </td>
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-2.5">
                       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className={`h-full rounded-full transition-all duration-700 ${segFill[a.state]}`}
+                          className={`h-full rounded-full transition-all duration-1000 ease-out ${segFill[a.state]}`}
                           style={{ width: `${a.progress}%` }}
                         />
                       </div>
@@ -323,19 +388,29 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
 }
 
 export function AgentsView() {
-  const { agents, filter, mode, openAgent, openAgentId } = useGrant();
+  const { agents, filter, mode, sort, openAgent } = useGrant();
 
   const sorted = useMemo(() => {
     const rank: Record<Agent["state"], number> = { needs: 0, blocked: 1, drafting: 2, complete: 3 };
-    return [...agents].sort((x, y) => rank[x.state] - rank[y.state]);
-  }, [agents]);
+    const arr = [...agents];
+    switch (sort) {
+      case "amount":
+        return arr.sort((x, y) => y.amount - x.amount);
+      case "progress":
+        return arr.sort((x, y) => y.progress - x.progress);
+      case "name":
+        return arr.sort((x, y) => x.funder.localeCompare(y.funder));
+      default:
+        return arr.sort((x, y) => rank[x.state] - rank[y.state]);
+    }
+  }, [agents, sort]);
 
   const rows = filter === "all" ? sorted : sorted.filter((a) => a.state === filter);
 
   return (
-    <div className="mx-auto max-w-[1480px] px-5 py-8 sm:px-8">
+    <div className="stagger mx-auto max-w-[1480px] px-5 py-8 sm:px-8">
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div>
+        <div className="stagger min-w-0">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
             <StatsCard />
             <FeedCard />
@@ -349,7 +424,7 @@ export function AgentsView() {
             {mode === "matrix" ? (
               <MatrixView rows={rows} onOpen={openAgent} />
             ) : (
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <div className="stagger-grid grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {rows.map((a) => (
                   <AgentCard key={a.id} a={a} onOpen={openAgent} />
                 ))}
@@ -366,7 +441,7 @@ export function AgentsView() {
         <NeedsSidebar onOpenAgent={openAgent} />
       </div>
 
-      <AgentDrawer key={openAgentId ?? "closed"} />
+      <AgentDrawer />
     </div>
   );
 }
