@@ -255,7 +255,7 @@ export function AgentDrawer() {
             {usedDocs.map((d) => (
               <li key={d.id} className="flex gap-3">
                 <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-500 ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-500 ${
                     d.status === "verified" ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600"
                   }`}
                 >

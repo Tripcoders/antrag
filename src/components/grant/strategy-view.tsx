@@ -119,7 +119,7 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
               key={f.name + f.program}
               className="-mx-1.5 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors duration-200 hover:bg-slate-50"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10.5px] font-bold text-slate-500">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10.5px] font-bold text-slate-500">
                 {initialsOf(f.name)}
               </span>
               <div className="min-w-0 flex-1">
@@ -192,7 +192,7 @@ export function StrategyView() {
         <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]">
           <AgentBuddy size={44} mood="happy" seed={11} />
           <div>
-            <div className="text-sm font-bold text-slate-900">40 agents ready</div>
+            <div className="text-sm font-bold text-slate-900">Agents ready</div>
             <div className="mt-0.5 text-xs text-slate-500">Avg. 4 days to submission-ready</div>
           </div>
         </div>

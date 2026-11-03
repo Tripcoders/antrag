@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 function Counter({ value, label, accent }: { value: number; label: string; accent?: "amber" | "blue" }) {
   return (
-    <div className="flex w-12 flex-col items-center leading-none xl:w-[74px]" title={label}>
+    <div className="flex w-[60px] flex-col items-center leading-none xl:w-[74px]" title={label}>
       <span
         className={`text-lg font-bold tabular-nums transition-colors duration-700 sm:text-xl ${
           accent === "amber" && value > 0
@@ -22,7 +22,7 @@ function Counter({ value, label, accent }: { value: number; label: string; accen
       >
         {value}
       </span>
-      <span className="mt-1 hidden text-[11px] whitespace-nowrap text-slate-500 xl:block">{label}</span>
+      <span className="mt-1 text-[10px] leading-none whitespace-nowrap text-slate-500 xl:text-[11px]">{label}</span>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function HeaderCounters({ className }: { className?: string }) {
   const c = countsOf(agents);
 
   return (
-    <div className={cn("flex shrink-0 items-center gap-4 lg:gap-6", className)}>
+    <div className={cn("flex shrink-0 items-center gap-3 xl:gap-6", className)}>
       <Counter value={launched ? c.total : 0} label="Applications" />
       <Counter value={c.needs} label="Needs you" accent="amber" />
       <Counter value={c.drafting} label="Drafting" />
@@ -197,37 +197,32 @@ export function AppHeader({ booted }: { booted: boolean }) {
 
       {/* ── Tablet & phone ── */}
       <div className="lg:hidden">
-        {/* Row 1 — brand · organisation · blocker */}
+        {/* Row 1 — brand · organisation · counters · blocker */}
         <div className="flex items-center gap-x-3 px-4 py-3 sm:px-6">
           <div className="flex shrink-0 items-center">
             <span className="hidden sm:block">
-              <LogoFull className="h-8 w-auto" />
+              <LogoFull className="h-[30px] w-auto" />
             </span>
             <span className="sm:hidden">
-              <LogoMark className="h-9 w-9" />
+              <LogoMark className="h-[34px] w-[34px]" />
             </span>
           </div>
           <WorkspaceMenu className="hidden min-w-0 md:block" />
           <div className="min-w-4 flex-1" />
+          <HeaderCounters />
           <DemoBlocker className="lg:hidden" />
         </div>
 
         {/* Row 2 — the tab bar, strictly beneath the header */}
-        <div className="border-t border-slate-100 px-4 py-2.5 sm:px-6">
-          <div className="flex items-center justify-center md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
-            <div className="hidden md:block" />
-            <ViewTabs className="mx-auto" />
-            <div className="hidden md:flex md:justify-end md:pl-6">
-              <HeaderCounters className="hidden md:flex lg:hidden" />
-            </div>
-          </div>
+        <div className="flex justify-center border-t border-slate-100 px-4 py-2.5 sm:px-6">
+          <ViewTabs />
         </div>
       </div>
 
       {/* ── Desktop: brand left · tabs centred · stats right ── */}
-      <div className="hidden h-[76px] items-center gap-x-8 px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className="hidden h-[76px] items-center gap-x-6 px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-x-8 xl:px-8">
         <div className="flex min-w-0 items-center gap-6">
-          <LogoFull className="h-8 w-auto shrink-0" />
+          <LogoFull className="h-[30px] w-auto shrink-0" />
           <WorkspaceMenu className="min-w-0" />
         </div>
         <div className="flex justify-center">

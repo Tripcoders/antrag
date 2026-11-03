@@ -237,7 +237,7 @@ function FilterBar() {
                     }}
                     icon={
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors duration-300 ${
                           s.id === sort ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"
                         }`}
                       >

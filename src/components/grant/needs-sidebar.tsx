@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   IcQuestion,
   IcClipboardList,
@@ -14,6 +15,45 @@ import { QUESTIONS } from "@/lib/grant-data";
 import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
 
+/**
+ * The scroll-aware sticky pattern for the sidebar:
+ *  · If the card fits in the visible scroll area, it pins gently below the
+ *    top edge — the whole card is always in sight.
+ *  · If the card is taller than the viewport, it first scrolls with the
+ *    page (so you can read the top), and once you scroll past it, its
+ *    BOTTOM pins into view — nothing is ever out of reach.
+ */
+function useStickyWithinViewport() {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const scroller = el.closest("main");
+    if (!scroller) return;
+
+    const MARGIN = 24;
+    const update = () => {
+      const height = el.offsetHeight;
+      const visible = scroller.clientHeight;
+      // Fits? Pin at the top margin. Taller? Pin so the bottom stays reachable.
+      const top = height + MARGIN * 2 <= visible ? MARGIN : visible - height - MARGIN;
+      el.style.top = `${top}px`;
+    };
+
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return ref;
+}
+
 function MiniAvatar({ a }: { a: Agent }) {
   return (
     <div className="relative shrink-0">
@@ -27,6 +67,7 @@ function MiniAvatar({ a }: { a: Agent }) {
 
 export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => void }) {
   const { agents, docs, resolveDoc } = useGrant();
+  const asideRef = useStickyWithinViewport();
   const needsAgents = agents.filter((a) => a.state === "needs");
   const pendingDocs = docs.filter((d) => d.status !== "verified");
   const totalNeeds = needsAgents.length + pendingDocs.length;
@@ -36,7 +77,10 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
   });
 
   return (
-    <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <aside
+      ref={asideRef}
+      className="sticky self-start rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+    >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-slate-900">Needs from you</h2>
         <span
@@ -101,7 +145,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
           {orderedDocs.map((d) => (
             <li key={d.id} className="flex gap-3">
               <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                   d.status === "upload"
                     ? "bg-amber-50 text-amber-600"
                     : d.status === "confirm"
