@@ -9,6 +9,7 @@ export interface Workspace {
   id: string;
   name: string;
   initials: string;
+  logo: string;
   members: number;
   projects: number;
   city: string;
@@ -19,6 +20,7 @@ export const WORKSPACES: Workspace[] = [
     id: "jzn",
     name: "Jugendzentrum Neukölln e.V.",
     initials: "JN",
+    logo: "/organizations/fvm.svg",
     members: 14,
     projects: 3,
     city: "Berlin",
@@ -27,6 +29,7 @@ export const WORKSPACES: Workspace[] = [
     id: "tafel",
     name: "Tafel Leipzig e.V.",
     initials: "TL",
+    logo: "/organizations/germany.svg",
     members: 26,
     projects: 5,
     city: "Leipzig",
@@ -35,6 +38,7 @@ export const WORKSPACES: Workspace[] = [
     id: "bruecke",
     name: "Bildungsbrücke Ruhr gGmbH",
     initials: "BR",
+    logo: "/organizations/que-pinta.svg",
     members: 9,
     projects: 2,
     city: "Essen",

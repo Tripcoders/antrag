@@ -48,7 +48,7 @@ export function Preloader({ onDone }: { onDone: () => void }) {
         </div>
 
         <div className="pre-word mt-7">
-          <LogoWordmark className="text-[30px]" />
+          <LogoWordmark className="h-8 w-auto" />
         </div>
 
         {/* soft baseline under the lockup */}

@@ -52,13 +52,13 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
       className={`group relative flex cursor-pointer flex-col rounded-[24px] border-2 bg-white p-6 outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-7 ${
         selected
           ? "border-blue-600 shadow-[0_24px_48px_-16px_rgba(37,99,235,0.22)]"
-          : "border-slate-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_20px_44px_-22px_rgba(15,23,42,0.18)]"
+          : "border-slate-200 hover:border-slate-300 hover:shadow-[0_18px_40px_-26px_rgba(15,23,42,0.16)]"
       }`}
     >
       {/* Headline row: icon tile, title, share */}
       <div className="flex items-start gap-4 sm:gap-5">
         <div
-          className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl ring-1 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] group-hover:-rotate-3 sm:h-14 sm:w-14 ${meta.tile}`}
+          className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl ring-1 sm:h-14 sm:w-14 ${meta.tile}`}
         >
           <Icon size={26} className="sm:!h-[27px] sm:!w-[27px]" />
         </div>
