@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import {
   AgentState,
   DOCS,
@@ -34,9 +35,11 @@ export interface Agent {
 
 export interface FeedEvent {
   id: number;
-  kind: "step" | "finished" | "blocked";
+  kind: "step" | "finished" | "blocked" | "doc";
   funder: string;
   text: string;
+  /** For "step" events — which of the WORK_STEPS the agent entered (1-based). */
+  step?: number;
 }
 
 export type View = "strategy" | "agents";
@@ -69,7 +72,10 @@ interface GrantStore {
   openAgent: (id: number | null) => void;
   submitAnswer: (id: number, answer: string) => void;
   retry: (id: number) => void;
-  resolveDoc: (id: string, status: Extract<DocStatus, "verified">) => void;
+  /** A file was chosen on disk and "uploaded" — staged until the human confirms. */
+  stageDoc: (id: string, file: { name: string; size: number }) => void;
+  /** The human confirmed the document — it is now verified for every agent. */
+  verifyDoc: (id: string) => void;
 }
 
 let feedId = 0;
@@ -109,104 +115,153 @@ const buildAgents = (seed: number): Agent[] => {
   }));
 };
 
-export const useGrant = create<GrantStore>((set, get) => ({
-  view: "strategy",
-  selectedStrategy: "anchor",
-  workspaceId: WORKSPACES[0].id,
-  sort: "priority",
-  demoBlocker: false,
-  launched: false,
-  tick: 0,
-  agents: [],
-  feed: [],
-  docs: DOCS,
-  filter: "all",
-  mode: "cards",
-  openAgentId: null,
+export const useGrant = create<GrantStore>()(
+  persist(
+    (set, get) => ({
+      view: "strategy",
+      selectedStrategy: "anchor",
+      workspaceId: WORKSPACES[0].id,
+      sort: "priority",
+      demoBlocker: false,
+      launched: false,
+      tick: 0,
+      agents: [],
+      feed: [],
+      docs: DOCS,
+      filter: "all",
+      mode: "cards",
+      openAgentId: null,
 
-  setView: (view) => set({ view }),
+      setView: (view) => set({ view }),
 
-  selectStrategy: (selectedStrategy) => set({ selectedStrategy }),
+      selectStrategy: (selectedStrategy) => set({ selectedStrategy }),
 
-  launch: (id) => {
-    const state = get();
-    if (state.launched) {
-      set({ view: "agents", selectedStrategy: id });
-      return;
-    }
-    set((s) => ({
-      view: "agents",
-      selectedStrategy: id,
-      launched: true,
-      agents: buildAgents(20260101 + s.tick),
-    }));
-    startTicker();
-  },
+      launch: (id) => {
+        const state = get();
+        if (state.launched) {
+          set({ view: "agents", selectedStrategy: id });
+          return;
+        }
+        set((s) => ({
+          view: "agents",
+          selectedStrategy: id,
+          launched: true,
+          agents: buildAgents(20260101 + s.tick),
+        }));
+        startTicker();
+      },
 
-  setWorkspace: (workspaceId) => set({ workspaceId }),
-  setSort: (sort) => set({ sort }),
+      setWorkspace: (workspaceId) => set({ workspaceId }),
+      setSort: (sort) => set({ sort }),
 
-  toggleBlocker: () => {
-    const on = !get().demoBlocker;
-    set((s) => ({
-      demoBlocker: on,
-      feed: on
-        ? [
+      toggleBlocker: () => {
+        const on = !get().demoBlocker;
+        set((s) => ({
+          demoBlocker: on,
+          feed: on
+            ? [
+                {
+                  id: ++feedId,
+                  kind: "blocked" as const,
+                  funder: "",
+                  text: "All agents paused: Gesamtfinanzierungsplan 2026 is missing",
+                },
+                ...s.feed,
+              ].slice(0, 8)
+            : // Unblock: drop the stale pause notice so the feed stays truthful
+              s.feed.filter((e) => e.kind !== "blocked"),
+        }));
+      },
+
+      setFilter: (filter) => set({ filter }),
+      setMode: (mode) => set({ mode }),
+      openAgent: (openAgentId) => set({ openAgentId }),
+
+      submitAnswer: (id, answer) => {
+        set((s) => ({
+          agents: s.agents.map((a) =>
+            a.id === id
+              ? { ...a, state: "drafting" as AgentState, answer, progress: Math.max(a.progress, WORK_STEPS[a.step - 1]?.base ?? a.progress) }
+              : a
+          ),
+        }));
+        const a = get().agents.find((x) => x.id === id);
+        if (a)
+          set((s) => ({
+            feed: [
+              {
+                id: ++feedId,
+                kind: "step" as const,
+                funder: a.funder,
+                text: `moved on to ${WORK_STEPS[a.step - 1].name}`,
+                step: a.step,
+              },
+              ...s.feed,
+            ].slice(0, 8),
+          }));
+      },
+
+      retry: (id) => {
+        set((s) => ({
+          agents: s.agents.map((a) =>
+            a.id === id ? { ...a, state: "drafting" as AgentState } : a
+          ),
+        }));
+        const a = get().agents.find((x) => x.id === id);
+        if (a)
+          set((s) => ({
+            feed: [
+              {
+                id: ++feedId,
+                kind: "step" as const,
+                funder: a.funder,
+                text: `moved on to ${WORK_STEPS[a.step - 1].name}`,
+                step: a.step,
+              },
+              ...s.feed,
+            ].slice(0, 8),
+          }));
+      },
+
+      stageDoc: (id, file) => {
+        set((s) => ({
+          docs: s.docs.map((d) =>
+            d.id === id
+              ? { ...d, file: { name: file.name, size: file.size, at: new Date().toISOString() } }
+              : d
+          ),
+        }));
+      },
+
+      verifyDoc: (id) => {
+        const doc = get().docs.find((d) => d.id === id);
+        if (!doc || doc.status === "verified") return;
+        set((s) => ({
+          docs: s.docs.map((d) =>
+            d.id === id
+              ? { ...d, status: "verified" as DocStatus, verifiedAt: new Date().toISOString() }
+              : d
+          ),
+          feed: [
             {
               id: ++feedId,
-              kind: "blocked" as const,
+              kind: "doc" as const,
               funder: "",
-              text: "All agents paused: Gesamtfinanzierungsplan 2026 is missing",
+              text: `${doc.name} verified — all agents can use it now`,
             },
             ...s.feed,
-          ].slice(0, 8)
-        : // Unblock: drop the stale pause notice so the feed stays truthful
-          s.feed.filter((e) => e.kind !== "blocked"),
-    }));
-  },
-
-  setFilter: (filter) => set({ filter }),
-  setMode: (mode) => set({ mode }),
-  openAgent: (openAgentId) => set({ openAgentId }),
-
-  submitAnswer: (id, answer) => {
-    set((s) => ({
-      agents: s.agents.map((a) =>
-        a.id === id ? { ...a, state: "drafting" as AgentState, answer, progress: Math.max(a.progress, WORK_STEPS[a.step - 1]?.base ?? a.progress) } : a
-      ),
-    }));
-    const a = get().agents.find((x) => x.id === id);
-    if (a)
-      set((s) => ({
-        feed: [
-          { id: ++feedId, kind: "step" as const, funder: a.funder, text: `moved on to ${WORK_STEPS[a.step - 1].name}` },
-          ...s.feed,
-        ].slice(0, 8),
-      }));
-  },
-
-  retry: (id) => {
-    set((s) => ({
-      agents: s.agents.map((a) =>
-        a.id === id ? { ...a, state: "drafting" as AgentState } : a
-      ),
-    }));
-    const a = get().agents.find((x) => x.id === id);
-    if (a)
-      set((s) => ({
-        feed: [
-          { id: ++feedId, kind: "step" as const, funder: a.funder, text: `moved on to ${WORK_STEPS[a.step - 1].name}` },
-          ...s.feed,
-        ].slice(0, 8),
-      }));
-  },
-
-  resolveDoc: (id) => {
-    set((s) => ({
-      docs: s.docs.map((d) => (d.id === id ? { ...d, status: "verified" as const } : d)),
-    }));
-  },
-}));
+          ].slice(0, 8),
+        }));
+      },
+    }),
+    {
+      name: "antragplus-grant-v1",
+      // Only what a human decided is worth syncing across sessions — the
+      // simulation itself is ephemeral by design.
+      partialize: (s) => ({ docs: s.docs, workspaceId: s.workspaceId }),
+    }
+  )
+);
 
 // ─── Simulation ticker ──────────────────────────────────────────────────────
 
@@ -239,6 +294,7 @@ export function startTicker() {
           kind: "step",
           funder: a.funder,
           text: `moved on to ${WORK_STEPS[step - 1].name}`,
+          step,
         });
       }
       if (progress >= 100) {

@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IcCloseCircle, IcSend, IcQuote, IcCheckCircle, IcRestart, IcQuestion, IcDocumentText, IcFileCheck } from "@/components/icons/solar";
+import { createPortal } from "react-dom";
+import { IcCloseCircle, IcSend, IcQuote, IcCheck, IcRestart, IcQuestion, IcDocumentText, IcFileCheck } from "@/components/icons/solar";
 import { useGrant, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS, formatEur } from "@/lib/grant-data";
 import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
+import { DocActions } from "./doc-actions";
+import { FunderIntel } from "./funder-intel";
 
 export function AgentDrawer() {
-  const { agents, openAgentId, openAgent, docs, resolveDoc, submitAnswer } = useGrant();
+  const { agents, openAgentId, openAgent, docs, submitAnswer } = useGrant();
   const live = agents.find((x) => x.id === openAgentId) ?? null;
 
   // Keep the last agent rendered while the drawer slides out.
@@ -63,7 +66,12 @@ export function AgentDrawer() {
   const usedDocs = docIds.map((id) => docs.find((d) => d.id === id)!).filter(Boolean);
   const needYou = usedDocs.filter((d) => d.status !== "verified").length;
 
-  return (
+  /*
+   * The drawer is portaled to <body>: ancestors carry entrance animations
+   * whose transforms would otherwise become the containing block for this
+   * fixed overlay and pin it to the content instead of the viewport.
+   */
+  return createPortal(
     <div
       className={`fixed inset-0 z-50 ${closing ? "pointer-events-none" : ""}`}
       role="dialog"
@@ -215,7 +223,7 @@ export function AgentDrawer() {
                       }`}
                     >
                       {done ? (
-                        <IcCheckCircle size={13} />
+                        <IcCheck size={13} />
                       ) : active ? (
                         <span className="h-2 w-2 rounded-full bg-amber-500" />
                       ) : null}
@@ -241,6 +249,9 @@ export function AgentDrawer() {
               })}
             </ul>
           </div>
+
+          {/* Funder intel — pulled live from the free Wikipedia API */}
+          <FunderIntel key={a.funder} funder={a.funder} />
 
           {/* Documents it uses */}
           <div className="mt-8 flex items-center justify-between">
@@ -274,29 +285,17 @@ export function AgentDrawer() {
                       <div className="mt-2 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
                         {d.excerpt}
                       </div>
-                      <div className="mt-3 flex gap-2">
-                        <button
-                          onClick={() => resolveDoc(d.id, "verified")}
-                          className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-all duration-300 hover:bg-blue-700"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          onClick={() => resolveDoc(d.id, "verified")}
-                          className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 hover:bg-slate-50"
-                        >
-                          Upload newer
-                        </button>
-                      </div>
                     </>
                   )}
+                  {d.status !== "verified" && <DocActions doc={d} />}
                 </div>
               </li>
             ))}
           </ul>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }
 

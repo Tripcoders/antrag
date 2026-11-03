@@ -4,6 +4,7 @@ import { IcBranching, IcMagnet, IcBuildings, IcRoute, IcCrown, IcShieldCheck, Ic
 import { STRATEGIES, PROJECT_NAME, TOTAL_BUDGET, formatEur, type Strategy } from "@/lib/grant-data";
 import { useGrant } from "@/lib/sim-store";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
+import { LiveRates } from "./live-rates";
 
 const META: Record<string, { icon: typeof IcBranching; tile: string; bar: string; num: string }> = {
   split: {
@@ -188,6 +189,10 @@ export function StrategyView() {
             Four ways to cover the project budget. Choose one and 40 writing agents draft every
             application in parallel. You only step in when they need you.
           </p>
+          {/* Real ECB reference rates, pulled live through our own API */}
+          <div className="animate-fade-in">
+            <LiveRates />
+          </div>
         </div>
         <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]">
           <AgentBuddy size={44} mood="happy" seed={11} />

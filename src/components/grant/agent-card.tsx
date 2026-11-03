@@ -1,6 +1,6 @@
 "use client";
 
-import { IcDangerTriangle, IcDangerCircle, IcCheckCircle, IcPaperclip, IcAltArrowRight } from "@/components/icons/solar";
+import { IcDangerTriangle, IcDangerCircle, IcCheck, IcPaperclip, IcAltArrowRight } from "@/components/icons/solar";
 import { Agent, useGrant } from "@/lib/sim-store";
 import { formatEur, QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS } from "@/lib/grant-data";
 import { AgentBuddy, type BuddyMood } from "./agent-buddy";
@@ -53,7 +53,7 @@ export function StateChip({ state }: { state: Agent["state"] }) {
     );
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-      <IcCheckCircle size={12} />
+      <IcCheck size={12} />
       Complete
     </span>
   );

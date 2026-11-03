@@ -4,16 +4,16 @@ import { useEffect, useRef } from "react";
 import {
   IcQuestion,
   IcClipboardList,
-  IcCloudUpload,
   IcFilePen,
   IcDocumentText,
   IcFileCheck,
   IcAltArrowRight,
 } from "@/components/icons/solar";
 import { useGrant, Agent } from "@/lib/sim-store";
-import { QUESTIONS } from "@/lib/grant-data";
+import { QUESTIONS, formatSize } from "@/lib/grant-data";
 import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
+import { DocActions } from "./doc-actions";
 
 /**
  * The scroll-aware sticky pattern for the sidebar:
@@ -66,7 +66,7 @@ function MiniAvatar({ a }: { a: Agent }) {
 }
 
 export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => void }) {
-  const { agents, docs, resolveDoc } = useGrant();
+  const { agents, docs } = useGrant();
   const asideRef = useStickyWithinViewport();
   const needsAgents = agents.filter((a) => a.state === "needs");
   const pendingDocs = docs.filter((d) => d.status !== "verified");
@@ -169,38 +169,21 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                   )}
                 </div>
                 {d.description && <p className="mt-0.5 text-xs leading-snug text-slate-500">{d.description}</p>}
-
-                {d.status === "upload" && (
-                  <button
-                    onClick={() => resolveDoc(d.id, "verified")}
-                    className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-slate-300 hover:bg-slate-50"
-                  >
-                    <IcCloudUpload size={15} className="text-slate-500" />
-                    Upload file
-                  </button>
+                {d.status === "verified" && d.file && (
+                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                    <IcFileCheck size={11} className="text-emerald-500" />
+                    <span className="truncate">{d.file.name}</span>
+                    <span className="shrink-0 text-slate-300">· {formatSize(d.file.size)}</span>
+                  </p>
                 )}
 
-                {d.status === "confirm" && (
-                  <>
-                    <div className="mt-2 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
-                      {d.excerpt}
-                    </div>
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        onClick={() => resolveDoc(d.id, "verified")}
-                        className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:bg-blue-700"
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        onClick={() => resolveDoc(d.id, "verified")}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:bg-slate-50"
-                      >
-                        Upload newer
-                      </button>
-                    </div>
-                  </>
+                {d.status === "confirm" && d.excerpt && (
+                  <div className="mt-2 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+                    {d.excerpt}
+                  </div>
                 )}
+
+                {d.status !== "verified" && <DocActions doc={d} />}
               </div>
             </li>
           ))}

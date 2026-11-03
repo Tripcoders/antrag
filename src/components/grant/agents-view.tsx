@@ -2,9 +2,7 @@
 
 import { useMemo } from "react";
 import {
-  IcRadar,
-  IcPaperclip,
-  IcCheckCircle,
+  IcCheck,
   IcWidget,
   IcList,
   IcAltArrowRight,
@@ -14,6 +12,12 @@ import {
   IcEuro,
   IcGraphUp,
   IcSortAlpha,
+  IcMagnet,
+  IcShieldCheck,
+  IcCrown,
+  IcDocumentText,
+  IcFilePen,
+  IcFileCheck,
 } from "@/components/icons/solar";
 import { useGrant, countsOf, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur, SORTS } from "@/lib/grant-data";
@@ -29,6 +33,21 @@ const barColor: Record<Agent["state"], string> = {
   drafting: "bg-blue-600",
   complete: "bg-emerald-500",
 };
+
+/**
+ * Every work step gets its own icon in the live feed — the icon tells you
+ * what the agent is actually doing at a glance: reading the guidelines,
+ * matching, drafting, costing, checking compliance, final polish.
+ */
+const STEP_ICONS = [
+  IcDocumentText, // 1 · Reading the Förderrichtlinie
+  IcMagnet, // 2 · Matching your project
+  IcFilePen, // 3 · Drafting Ausgangslage & Bedarf
+  IcFilePen, // 4 · Writing Zielgruppe & Maßnahmen
+  IcEuro, // 5 · Building the Kostenplan
+  IcShieldCheck, // 6 · Compliance check
+  IcCrown, // 7 · Final polish
+] as const;
 
 const SORT_ICONS = {
   priority: IcSortTopDown,
@@ -111,8 +130,15 @@ function FeedCard() {
   const { feed, launched } = useGrant();
   return (
     <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-        <IcRadar size={16} className="text-blue-600" />
+      <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
+        {/* The official live icon — the little blue worker in his app tile */}
+        <img
+          src="/brand/agent-live.png"
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="h-[22px] w-[22px] shrink-0 select-none object-contain drop-shadow-[0_2px_5px_rgba(37,99,235,0.28)]"
+        />
         Live from the agents
       </div>
       {!launched || feed.length === 0 ? (
@@ -124,39 +150,62 @@ function FeedCard() {
         </div>
       ) : (
         <ul className="mt-4 space-y-4">
-          {feed.slice(0, 4).map((e) => (
-            <li key={e.id} className="animate-feed-in flex items-start gap-3">
-              {e.kind === "blocked" ? (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500">
-                  <IcPauseCircle size={16} />
+          {feed.slice(0, 4).map((e, i) => {
+            const StepIcon =
+              e.kind === "step" ? STEP_ICONS[(e.step ?? 1) - 1] ?? IcDocumentText : null;
+            return (
+              <li
+                key={e.id}
+                className="animate-feed-in flex items-start gap-3"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <span
+                  className={`feed-pop flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                    e.kind === "blocked"
+                      ? "bg-rose-50 text-rose-500"
+                      : e.kind === "finished"
+                        ? "bg-emerald-50 text-emerald-600"
+                        : e.kind === "doc"
+                          ? "bg-teal-50 text-teal-600"
+                          : "bg-blue-50 text-blue-600"
+                  }`}
+                >
+                  {e.kind === "blocked" ? (
+                    <IcPauseCircle size={16} />
+                  ) : e.kind === "finished" ? (
+                    <IcCheck size={16} />
+                  ) : e.kind === "doc" ? (
+                    <IcFileCheck size={15} />
+                  ) : StepIcon ? (
+                    <StepIcon size={15} />
+                  ) : (
+                    <IcDocumentText size={15} />
+                  )}
                 </span>
-              ) : e.kind === "finished" ? (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <IcCheckCircle size={16} />
-                </span>
-              ) : (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                  <IcPaperclip size={15} />
-                </span>
-              )}
-              <p className="pt-1 text-[13px] leading-snug text-slate-600">
-                {e.kind === "blocked" ? (
-                  <span className="font-medium text-rose-900">{e.text}</span>
-                ) : (
-                  <>
-                    <span className="font-bold text-slate-900">{e.funder}</span>{" "}
-                    {e.kind === "finished" ? (
-                      <span>finished the application</span>
-                    ) : (
-                      <>
-                        moved on to <span className="font-semibold text-slate-800">{e.text.replace("moved on to ", "")}</span>
-                      </>
-                    )}
-                  </>
-                )}
-              </p>
-            </li>
-          ))}
+                <p className="pt-1 text-[13px] leading-snug text-slate-600">
+                  {e.kind === "blocked" ? (
+                    <span className="font-medium text-rose-900">{e.text}</span>
+                  ) : e.kind === "doc" ? (
+                    <span>
+                      <span className="font-semibold text-teal-700">{e.text}</span>
+                    </span>
+                  ) : e.kind === "finished" ? (
+                    <span>
+                      <span className="font-bold text-slate-900">{e.funder}</span> finished the
+                      application
+                    </span>
+                  ) : (
+                    <span>
+                      <span className="font-bold text-slate-900">{e.funder}</span> moved on to{" "}
+                      <span className="font-semibold text-slate-800">
+                        {e.text.replace("moved on to ", "")}
+                      </span>
+                    </span>
+                  )}
+                </p>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

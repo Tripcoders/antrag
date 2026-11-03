@@ -294,12 +294,23 @@ export const POOL: PoolDef[] = [
 
 export type DocStatus = "verified" | "confirm" | "upload";
 
+/** A file the human actually picked from disk and attached to a document. */
+export interface DocFile {
+  name: string;
+  size: number;
+  at: string; // ISO timestamp of the upload
+}
+
 export interface DocDef {
   id: string;
   name: string;
   status: DocStatus;
   description?: string;
   excerpt?: string;
+  /** Staged or stored upload — staged until the human confirms. */
+  file?: DocFile;
+  /** When the human confirmed the document. */
+  verifiedAt?: string;
 }
 
 export const DOCS: DocDef[] = [
@@ -337,3 +348,9 @@ export const DOCS: DocDef[] = [
 
 export const formatEur = (n: number) =>
   n.toLocaleString("de-DE", { minimumFractionDigits: 0 }).replace(/,/g, ".") + " €";
+
+/** Human file size for uploaded documents — "240 KB", "1.8 MB". */
+export const formatSize = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
