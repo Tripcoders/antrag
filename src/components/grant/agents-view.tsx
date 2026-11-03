@@ -1,0 +1,372 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  Radio,
+  Paperclip,
+  Check,
+  LayoutGrid,
+  Rows3,
+  ChevronRight,
+  OctagonPause,
+} from "lucide-react";
+import { useGrant, countsOf, Agent } from "@/lib/sim-store";
+import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur } from "@/lib/grant-data";
+import { AgentCard, segFill, stateDot } from "./agent-card";
+import { NeedsSidebar } from "./needs-sidebar";
+import { AgentDrawer } from "./agent-drawer";
+
+const barColor: Record<Agent["state"], string> = {
+  needs: "bg-amber-400",
+  blocked: "bg-rose-400",
+  drafting: "bg-blue-600",
+  complete: "bg-emerald-500",
+};
+
+function StatsCard() {
+  const { agents, demoBlocker } = useGrant();
+  const c = countsOf(agents);
+  const writing = c.drafting;
+  const ready = c.complete;
+  const overall = agents.length
+    ? Math.round(agents.reduce((s, a) => s + a.progress, 0) / agents.length)
+    : 0;
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-700">
+            <span className="relative flex h-2 w-2">
+              <span
+                className={`absolute inline-flex h-full w-full rounded-full ${
+                  demoBlocker ? "bg-rose-400" : "bg-teal-500"
+                } ${writing > 0 && !demoBlocker ? "animate-ping opacity-60" : ""}`}
+              />
+              <span
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  demoBlocker ? "bg-rose-500" : "bg-teal-500"
+                }`}
+              />
+            </span>
+            {writing} agent{writing === 1 ? "" : "s"} writing now
+          </div>
+          <h2 className="mt-2 text-[26px] font-extrabold tracking-tight text-slate-900 sm:text-[30px]">
+            {ready} of {c.total} applications ready
+          </h2>
+        </div>
+        <div className="text-right">
+          <div className="text-[30px] leading-none font-extrabold tracking-tight text-blue-600 sm:text-[34px]">
+            {overall}%
+          </div>
+          <div className="mt-1.5 text-xs text-slate-500">overall written</div>
+        </div>
+      </div>
+
+      <div className="mt-7 flex h-20 items-end gap-[4px]" aria-hidden>
+        {agents.map((a) => (
+          <div key={a.id} className="relative h-full flex-1">
+            <div className="absolute inset-0 rounded-full bg-slate-100/80" />
+            <div
+              className={`absolute right-0 bottom-0 left-0 rounded-full transition-all duration-700 ${barColor[a.state]}`}
+              style={{ height: `${Math.max(6, a.progress)}%` }}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+        {(
+          [
+            ["Needs you", "bg-amber-400"],
+            ["Blocked", "bg-rose-500"],
+            ["Drafting", "bg-blue-600"],
+            ["Complete", "bg-emerald-500"],
+          ] as const
+        ).map(([label, dot]) => (
+          <span key={label} className="flex items-center gap-1.5 text-xs text-slate-600">
+            <span className={`h-2 w-2 rounded-full ${dot}`} />
+            {label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FeedCard() {
+  const { feed, launched } = useGrant();
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-6">
+      <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+        <Radio className="h-4 w-4 text-blue-600" />
+        Live from the agents
+      </div>
+      {!launched || feed.length === 0 ? (
+        <p className="mt-4 text-[13px] text-slate-500">Agents are reading the funder guidelines…</p>
+      ) : (
+        <ul className="mt-4 space-y-4">
+          {feed.slice(0, 4).map((e) => (
+            <li key={e.id} className="flex items-start gap-3">
+              {e.kind === "blocked" ? (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+                  <OctagonPause className="h-4 w-4" />
+                </span>
+              ) : e.kind === "finished" ? (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <Check className="h-4 w-4" />
+                </span>
+              ) : (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                  <Paperclip className="h-4 w-4" />
+                </span>
+              )}
+              <p className="pt-1 text-[13px] leading-snug text-slate-600">
+                {e.kind === "blocked" ? (
+                  <span className="font-medium text-rose-900">{e.text}</span>
+                ) : (
+                  <>
+                    <span className="font-bold text-slate-900">{e.funder}</span>{" "}
+                    {e.kind === "finished" ? (
+                      <span>finished the application</span>
+                    ) : (
+                      <>
+                        moved on to <span className="font-semibold text-slate-800">{e.text.replace("moved on to ", "")}</span>
+                      </>
+                    )}
+                  </>
+                )}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function FilterBar() {
+  const { filter, setFilter, mode, setMode, agents } = useGrant();
+  const c = countsOf(agents);
+  const tabs = [
+    { id: "all" as const, label: "All", count: c.total },
+    { id: "needs" as const, label: "Needs you", count: c.needs },
+    { id: "drafting" as const, label: "Drafting", count: c.drafting },
+    { id: "complete" as const, label: "Complete", count: c.complete },
+  ];
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setFilter(t.id)}
+            className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
+              filter === t.id ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {t.label}
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                filter === t.id
+                  ? "bg-white/20 text-white"
+                  : t.id === "needs" && t.count > 0
+                    ? "bg-amber-100 text-amber-700"
+                    : "text-slate-400"
+              }`}
+            >
+              {t.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+        <button
+          onClick={() => setMode("cards")}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+            mode === "cards" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          <LayoutGrid className="h-4 w-4" />
+          Cards
+        </button>
+        <button
+          onClick={() => setMode("matrix")}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+            mode === "matrix" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          <Rows3 className="h-4 w-4" />
+          Matrix
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function statusTextMatrix(a: Agent) {
+  switch (a.state) {
+    case "drafting":
+      return { text: `Step ${a.step} of 7 · ${WORK_STEPS[a.step - 1].name}`, cls: "text-slate-500" };
+    case "needs":
+      return { text: QUESTIONS[a.question ?? 0].text, cls: "text-amber-700" };
+    case "blocked":
+      return { text: PORTAL_ERROR, cls: "text-rose-600" };
+    case "complete":
+      return { text: "Application ready for review", cls: "text-slate-400" };
+  }
+}
+
+function statusChipMatrix(a: Agent) {
+  if (a.state === "needs")
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-amber-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+        Needs answer
+      </span>
+    );
+  if (a.state === "blocked")
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-rose-600">
+        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+        Error · Retry
+      </span>
+    );
+  if (a.state === "complete")
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-emerald-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        Complete
+      </span>
+    );
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-blue-700">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-600" />
+      Drafting
+    </span>
+  );
+}
+
+function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => void }) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[880px] text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-100 text-[11px] tracking-wider text-slate-400 uppercase">
+              <th className="px-6 py-4 font-semibold">Agent</th>
+              <th className="px-4 py-4 font-semibold">Now doing</th>
+              <th className="px-4 py-4 font-semibold">Requested</th>
+              <th className="px-4 py-4 font-semibold">Progress</th>
+              <th className="px-4 py-4 font-semibold">Status</th>
+              <th className="w-10 px-4 py-4" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((a) => {
+              const st = statusTextMatrix(a);
+              return (
+                <tr
+                  key={a.id}
+                  onClick={() => onOpen(a.id)}
+                  className={`cursor-pointer border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/80 ${
+                    a.state === "needs" ? "bg-amber-50/50" : ""
+                  }`}
+                >
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="relative shrink-0">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">
+                          {a.initials}
+                        </div>
+                        <span
+                          className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${stateDot[a.state]}`}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate font-bold text-slate-900">{a.funder}</div>
+                        <div className="truncate text-xs text-slate-500">{a.program}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className={`max-w-[240px] truncate px-4 py-4 text-[13px] font-medium ${st.cls}`}>
+                    {st.text}
+                  </td>
+                  <td className="px-4 py-4 font-semibold whitespace-nowrap text-slate-900">
+                    {formatEur(a.amount)}
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className={`h-full rounded-full transition-all duration-700 ${segFill[a.state]}`}
+                          style={{ width: `${a.progress}%` }}
+                        />
+                      </div>
+                      <span className="text-xs tabular-nums text-slate-500">{Math.round(a.progress)}%</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4">{statusChipMatrix(a)}</td>
+                  <td className="px-4 py-4">
+                    <ChevronRight className="h-4 w-4 text-slate-300" />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function AgentsView() {
+  const { agents, filter, mode, openAgent, openAgentId } = useGrant();
+
+  const sorted = useMemo(() => {
+    const rank: Record<Agent["state"], number> = { needs: 0, blocked: 1, drafting: 2, complete: 3 };
+    return [...agents].sort((x, y) => rank[x.state] - rank[y.state]);
+  }, [agents]);
+
+  const rows = filter === "all" ? sorted : sorted.filter((a) => a.state === filter);
+
+  return (
+    <div className="mx-auto max-w-[1480px] px-5 py-8 sm:px-8">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <StatsCard />
+            <FeedCard />
+          </div>
+
+          <div className="mt-8">
+            <FilterBar />
+          </div>
+
+          <div className="mt-6">
+            {mode === "matrix" ? (
+              <MatrixView rows={rows} onOpen={openAgent} />
+            ) : (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {rows.map((a) => (
+                  <AgentCard key={a.id} a={a} onOpen={openAgent} />
+                ))}
+              </div>
+            )}
+            {rows.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 p-12 text-center text-sm text-slate-400">
+                No agents in this state right now.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <NeedsSidebar onOpenAgent={openAgent} />
+      </div>
+
+      <AgentDrawer key={openAgentId ?? "closed"} />
+    </div>
+  );
+}

@@ -1,0 +1,176 @@
+"use client";
+
+import { Paperclip, ChevronRight, Loader2, TriangleAlert, CircleAlert, Check } from "lucide-react";
+import { Agent, useGrant } from "@/lib/sim-store";
+import { formatEur, QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS } from "@/lib/grant-data";
+
+export const stateDot: Record<string, string> = {
+  drafting: "bg-blue-600",
+  needs: "bg-amber-500",
+  blocked: "bg-rose-500",
+  complete: "bg-emerald-500",
+};
+
+export const segFill: Record<string, string> = {
+  drafting: "bg-blue-600",
+  needs: "bg-amber-500",
+  blocked: "bg-rose-400",
+  complete: "bg-emerald-500",
+};
+
+export function StateChip({ state }: { state: Agent["state"] }) {
+  if (state === "drafting")
+    return (
+      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-blue-100 px-1 py-0.5 text-[9.5px] font-semibold text-blue-700">
+        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+        Drafting
+      </span>
+    );
+  if (state === "needs")
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+        <TriangleAlert className="h-3 w-3" />
+        Needs answer
+      </span>
+    );
+  if (state === "blocked")
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-600">
+        <CircleAlert className="h-3 w-3" />
+        Error · Retry
+      </span>
+    );
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+      <Check className="h-3 w-3" />
+      Complete
+    </span>
+  );
+}
+
+const panelByState: Record<Agent["state"], { box: string; label: string; labelClass: string; bodyClass: string }> = {
+  drafting: {
+    box: "bg-blue-50/70",
+    label: "Drafting",
+    labelClass: "text-slate-600",
+    bodyClass: "text-slate-600",
+  },
+  needs: {
+    box: "border border-amber-200 bg-amber-50",
+    label: "Asks you",
+    labelClass: "text-amber-800",
+    bodyClass: "text-slate-700",
+  },
+  blocked: {
+    box: "bg-rose-50",
+    label: "Stopped",
+    labelClass: "text-rose-700",
+    bodyClass: "text-rose-900/80",
+  },
+  complete: {
+    box: "bg-emerald-50",
+    label: "Done",
+    labelClass: "text-emerald-800",
+    bodyClass: "text-slate-600",
+  },
+};
+
+export function AgentPanelBody({ a }: { a: Agent }) {
+  const p = panelByState[a.state];
+  const body =
+    a.state === "drafting"
+      ? WORK_STEPS[a.step - 1].detail.replace("the funder guidelines", `the ${a.funder} guidelines`)
+      : a.state === "needs"
+        ? QUESTIONS[a.question ?? 0].text
+        : a.state === "blocked"
+          ? PORTAL_ERROR
+          : DONE_TEXT;
+
+  return (
+    <div className={`rounded-xl px-2.5 py-3 ${p.box}`}>
+      <div className="flex items-center justify-between gap-1">
+        <span className={`truncate text-[10.5px] font-semibold tracking-tight ${p.labelClass}`}>
+          {a.state === "drafting"
+            ? `Step ${a.step} of ${WORK_STEPS.length} · ${WORK_STEPS[a.step - 1].name}`
+            : a.state === "needs"
+              ? "Asks you"
+              : a.state === "blocked"
+                ? "Stopped"
+                : "Done"}
+        </span>
+        <StateChip state={a.state} />
+      </div>
+      <p className={`mt-2.5 text-[13px] leading-relaxed ${p.bodyClass}`}>{body}</p>
+    </div>
+  );
+}
+
+export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => void }) {
+  const action =
+    a.state === "needs"
+      ? { label: "Answer", cls: "text-amber-600" }
+      : a.state === "blocked"
+        ? { label: "Retry", cls: "text-rose-600" }
+        : { label: "Open", cls: "text-blue-600" };
+
+  return (
+    <article
+      onClick={() => onOpen(a.id)}
+      className={`cursor-pointer rounded-2xl border bg-white p-5 transition-all duration-150 hover:shadow-md ${
+        a.state === "needs" ? "border-amber-300 ring-1 ring-amber-200" : "border-slate-200"
+      }`}
+    >
+      <div className="flex items-center gap-3">
+        <div className="relative shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[13px] font-bold text-blue-700">
+            {a.initials}
+          </div>
+          <span
+            className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2 ring-white ${stateDot[a.state]}`}
+          />
+        </div>
+        <div className="min-w-0">
+          <h3 className="truncate text-[15px] font-bold text-slate-900">{a.funder}</h3>
+          <p className="truncate text-[13px] text-slate-500">{a.program}</p>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <AgentPanelBody a={a} />
+      </div>
+
+      <div className="mt-4 flex gap-1">
+        {WORK_STEPS.map((s, i) => (
+          <span
+            key={i}
+            className={`h-1 flex-1 rounded-full ${a.progress >= s.base ? segFill[a.state] : "bg-slate-100"}`}
+          />
+        ))}
+      </div>
+
+      <div className="mt-3.5 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-bold text-slate-900">{formatEur(a.amount)}</span>
+          <span className="flex items-center gap-1 text-xs text-slate-500">
+            <Paperclip className="h-3 w-3" />
+            {a.docs} {a.docs === 1 ? "doc" : "docs"} open
+          </span>
+        </div>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (a.state === "blocked") {
+              useGrant.getState().retry(a.id);
+            } else {
+              onOpen(a.id);
+            }
+          }}
+          className={`flex items-center gap-0.5 text-xs font-bold ${action.cls}`}
+        >
+          {action.label}
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </article>
+  );
+}
