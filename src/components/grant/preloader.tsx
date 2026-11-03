@@ -11,7 +11,10 @@ import { LogoMark, LogoWordmark } from "./logo";
 export function Preloader({ onDone }: { onDone: () => void }) {
   const [leaving, setLeaving] = useState(false);
   const doneRef = useRef(onDone);
-  doneRef.current = onDone;
+
+  useEffect(() => {
+    doneRef.current = onDone;
+  }, [onDone]);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";

@@ -160,7 +160,8 @@ export const useGrant = create<GrantStore>((set, get) => ({
             },
             ...s.feed,
           ].slice(0, 8)
-        : s.feed,
+        : // Unblock: drop the stale pause notice so the feed stays truthful
+          s.feed.filter((e) => e.kind !== "blocked"),
     }));
   },
 

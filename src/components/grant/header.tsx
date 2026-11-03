@@ -37,7 +37,7 @@ export function AppHeader({ booted }: { booted: boolean }) {
         booted ? "animate-header-in" : "opacity-0"
       }`}
     >
-      <div className="flex h-[72px] items-center gap-3 pr-7 pl-4 sm:pr-9 sm:pl-6 lg:gap-4 lg:pr-12">
+      <div className="flex h-[72px] items-center gap-3 pr-9 pl-4 sm:pr-12 sm:pl-6 lg:gap-4 lg:pr-20">
         {/* Logo */}
         <div className="flex shrink-0 items-center">
           <LogoFull className="h-[26px] w-auto" />
@@ -131,7 +131,7 @@ export function AppHeader({ booted }: { booted: boolean }) {
         <div className="flex-1" />
 
         {/* Counters — kept clear of the right edge */}
-        <div className="hidden shrink-0 items-center gap-2.5 pr-2 md:flex lg:gap-4 lg:pr-4">
+        <div className="hidden shrink-0 items-center gap-3 pr-3 md:flex lg:gap-5 lg:pr-6">
           <Counter value={launched ? c.total : 0} label="Applications" />
           <Counter value={c.needs} label="Needs you" accent="amber" />
           <Counter value={c.drafting} label="Drafting" />

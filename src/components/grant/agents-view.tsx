@@ -11,7 +11,7 @@ import {
   OctagonPause,
   ArrowUpDown,
   ArrowDownWideNarrow,
-  CircleEuro,
+  Euro,
   TrendingUp,
   ArrowDownAZ,
 } from "lucide-react";
@@ -31,7 +31,7 @@ const barColor: Record<Agent["state"], string> = {
 
 const SORT_ICONS = {
   priority: ArrowDownWideNarrow,
-  amount: CircleEuro,
+  amount: Euro,
   progress: TrendingUp,
   name: ArrowDownAZ,
 } as const;
@@ -416,11 +416,12 @@ export function AgentsView() {
             <FeedCard />
           </div>
 
-          <div className="mt-8">
+          {/* z-30 keeps the sort dropdown card above the animated card grid below */}
+          <div className="relative z-30 mt-8">
             <FilterBar />
           </div>
 
-          <div className="mt-6">
+          <div className="relative z-0 mt-6">
             {mode === "matrix" ? (
               <MatrixView rows={rows} onOpen={openAgent} />
             ) : (

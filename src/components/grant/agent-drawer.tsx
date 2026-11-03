@@ -11,32 +11,40 @@ export function AgentDrawer() {
   const live = agents.find((x) => x.id === openAgentId) ?? null;
 
   // Keep the last agent rendered while the drawer slides out.
-  const [a, setA] = useState<Agent | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const [held, setHeld] = useState<Agent | null>(live);
+  const [shown, setShown] = useState(false);
+
+  // Render-time adjustment (per React docs): capture the live agent and
+  // show the drawer at once; the effect below only schedules the unmount.
+  if (live && held?.id !== live.id) {
+    setHeld(live);
+  }
+  if (live && !shown) {
+    setShown(true);
+  }
 
   useEffect(() => {
-    if (live) {
-      setA(live);
-      setMounted(true);
-      return;
+    if (!live && shown) {
+      const t = setTimeout(() => setShown(false), 430);
+      return () => clearTimeout(t);
     }
-    const t = setTimeout(() => {
-      setMounted(false);
-      setA(null);
-    }, 430);
-    return () => clearTimeout(t);
-  }, [live]);
+  }, [live, shown]);
+
+  const a = live ?? held;
 
   const [freeText, setFreeText] = useState("");
   const [choice, setChoice] = useState<string | null>(null);
 
   // Reset the answer form whenever a different agent opens
-  useEffect(() => {
+  // (render-time adjustment, per React docs).
+  const [prevId, setPrevId] = useState<number | null>(openAgentId);
+  if (prevId !== openAgentId) {
+    setPrevId(openAgentId);
     setChoice(null);
     setFreeText("");
-  }, [openAgentId]);
+  }
 
-  if (!mounted || !a) return null;
+  if (!shown || !a) return null;
 
   const closing = !live;
   const q = a.question !== undefined ? QUESTIONS[a.question] : null;

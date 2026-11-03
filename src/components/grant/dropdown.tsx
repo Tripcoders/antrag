@@ -44,13 +44,14 @@ export function Dropdown({
 
   const close = useCallback(() => setOpen(false), []);
 
-  // Mount / unmount with exit animation
+  // Mount immediately when opened (render-time adjustment, per React docs);
+  // the effect below schedules the unmount so the exit animation can play.
+  if (open && !mounted) {
+    setMounted(true);
+  }
+
   useEffect(() => {
-    if (open) {
-      setMounted(true);
-      return;
-    }
-    if (mounted) {
+    if (!open && mounted) {
       const t = setTimeout(() => setMounted(false), 190);
       return () => clearTimeout(t);
     }
