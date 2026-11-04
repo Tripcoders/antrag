@@ -33,8 +33,13 @@ export function Preloader({ onDone }: { onDone: () => void }) {
         leaving ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      {/* The spinner — primary colour, a single calm revolution */}
-      <span className="pre-rise inline-block h-9 w-9 animate-spin rounded-full border-[3px] border-blue-600/15 border-t-blue-600" />
+      {/* The spinner — primary colour, spinning the whole time it is on
+          screen. The entrance (pre-rise) lives on the wrapper: both classes
+          set the `animation` shorthand, so sharing one element would let
+          the rise cancel the spin — the ring would never rotate. */}
+      <div className="pre-rise">
+        <span className="inline-block h-9 w-9 animate-spin rounded-full border-[3px] border-blue-600/15 border-t-blue-600" />
+      </div>
     </div>
   );
 }

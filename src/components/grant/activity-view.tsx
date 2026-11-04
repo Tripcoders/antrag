@@ -10,6 +10,7 @@ import {
 import { useGrant, countsOf, type FeedEvent, type Agent } from "@/lib/sim-store";
 import { WORK_STEPS } from "@/lib/grant-data";
 import { fmtTime } from "@/lib/time";
+import { openActionable, openAgentDeepLink } from "@/lib/deep-link";
 import { AgentBuddy } from "./agent-buddy";
 import { FeedIcon, feedChipCls, feedMessage } from "./feed-shared";
 
@@ -17,23 +18,12 @@ import { FeedIcon, feedChipCls, feedMessage } from "./feed-shared";
  * Agent activity — the overview behind "See all".
  *
  * Everything the agents have done since launch, newest first, in one
- * trackable timeline. Every line deep-links to its actionable: clicking an
- * event opens the agents view with that exact agent's drawer on screen, so
- * you can always trace what happened and act on it right there.
+ * trackable timeline. Every line deep-links to its actionable through the
+ * one shared flow: the agents view opens on the exact tab, the exact card
+ * pulses so you know where to look, and the sidebar drawer slides open
+ * with the details — so you can always trace what happened and act on it
+ * right there.
  */
-
-function openActionable(e: FeedEvent) {
-  const s = useGrant.getState();
-  const agent = e.agentId ? s.agents.find((a) => a.id === e.agentId) : undefined;
-  s.setView("agents");
-  if (agent) s.openAgent(agent.id);
-}
-
-function openAgentById(id: number) {
-  const s = useGrant.getState();
-  s.setView("agents");
-  s.openAgent(id);
-}
 
 function MonitorChip({
   value,
@@ -102,7 +92,7 @@ function WaitingRow({ a }: { a: Agent }) {
   return (
     <li
       onClick={() => {
-        openAgentById(a.id);
+        openAgentDeepLink(a.id);
         router.push("/");
       }}
       className="group -mx-2 flex cursor-pointer items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors duration-200 hover:bg-slate-50"
@@ -252,7 +242,9 @@ export function ActivityView() {
                   {unblocks.slice(0, 8).map((u) => (
                     <li
                       key={u.id}
-                      onClick={() => u.agentId && (openAgentById(u.agentId), router.push("/"))}
+                      onClick={() =>
+                        u.agentId && (openAgentDeepLink(u.agentId), router.push("/"))
+                      }
                       className={`-mx-2 rounded-2xl px-2 py-1.5 ${
                         u.agentId ? "cursor-pointer transition-colors duration-200 hover:bg-slate-50" : ""
                       }`}

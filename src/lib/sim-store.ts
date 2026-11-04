@@ -365,12 +365,14 @@ export const useGrant = create<GrantStore>()(
       pulseAgent: (id) => {
         if (pulseTimer) clearTimeout(pulseTimer);
         set({ highlightAgentId: id });
+        // Long enough that the highlight survives a slow route change or a
+        // deep link from the activity page — the eye always lands on it.
         pulseTimer = setTimeout(() => {
           pulseTimer = null;
           if (useGrant.getState().highlightAgentId === id) {
             useGrant.setState({ highlightAgentId: null });
           }
-        }, 3200);
+        }, 6000);
       },
 
       verifyDoc: (id, by = "you") => {

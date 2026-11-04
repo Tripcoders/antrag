@@ -30,11 +30,12 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
   return (
     <article
       onClick={() => selectStrategy(s.id)}
+      style={{ "--ring-radius": "25px" } as React.CSSProperties}
       className={`group relative flex cursor-pointer flex-col rounded-[24px] border-2 bg-white p-6 outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-7 ${
         selected
           ? "border-blue-600 shadow-[0_24px_48px_-16px_rgba(37,99,235,0.22)]"
           : "border-slate-200 hover:border-slate-300 hover:shadow-[0_18px_40px_-26px_rgba(15,23,42,0.16)]"
-      }`}
+      } ${thisLaunching ? "working-ring" : ""}`}
     >
       {/* Headline row: duo-tone icon, title, share — the glyph stands bare
           on the card, two tones of one hue carrying the identity alone. */}
@@ -115,7 +116,9 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
 
       {/* Launch — the click asks the server for everything the agents will
           load: the button spins, the fetched data hydrates the store, and
-          the app transitions to the agents view on its own. */}
+          the app transitions to the agents view on its own. While it runs,
+          the selected plan wears the working stroke — the agents are
+          already starting on it. */}
       <OriginButton
         variant={selected ? "primary" : "outline"}
         loading={thisLaunching}

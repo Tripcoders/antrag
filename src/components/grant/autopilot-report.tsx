@@ -109,9 +109,10 @@ export function AutopilotReport({ onClose }: { onClose: () => void }) {
         }`}
       />
 
-      {/* The card */}
+      {/* The card — wide so the stats, the takeover list and the trace all
+          fit on their lines and the two actions span with real spacing. */}
       <div
-        className={`relative max-h-[86vh] w-full max-w-[480px] overflow-y-auto rounded-[24px] border border-slate-200/80 bg-white p-7 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_64px_-24px_rgba(15,23,42,0.28)] ${
+        className={`relative max-h-[86vh] w-full max-w-[640px] overflow-y-auto rounded-[24px] border border-slate-200/80 bg-white p-7 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_64px_-24px_rgba(15,23,42,0.28)] ${
           leaving ? "animate-modal-out" : "animate-modal-in"
         }`}
       >

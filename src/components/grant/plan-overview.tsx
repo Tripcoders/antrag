@@ -17,6 +17,7 @@ import {
   IcSequentialDuotone,
 } from "@/components/icons/solar-duotone";
 import { useGrant, countsOf, type CardFilter, type FeedEvent } from "@/lib/sim-store";
+import { openActionable } from "@/lib/deep-link";
 import { STRATEGIES, TOTAL_BUDGET, WORK_STEPS, formatEur, type Strategy } from "@/lib/grant-data";
 import { deadlineDate, deadlineInfo, fmtDateMini, fmtTime } from "@/lib/time";
 import { AgentBuddy } from "./agent-buddy";
@@ -214,7 +215,7 @@ function BlockerRow({
 
 export function PlanOverview() {
   const router = useRouter();
-  const { agents, feed, docs, selectedStrategy, setView, setFilter, openAgent } = useGrant();
+  const { agents, feed, docs, selectedStrategy, setView, setFilter } = useGrant();
   const plan: Strategy = STRATEGIES.find((s) => s.id === selectedStrategy) ?? STRATEGIES[1];
   const meta = META[plan.id] ?? META.anchor;
   const PlanIcon = meta.icon;
@@ -238,12 +239,9 @@ export function PlanOverview() {
     setView("agents");
   };
 
-  /** Deep link: an activity line opens the agent it happened on. */
-  const openEvent = (e: FeedEvent) => {
-    const agent = e.agentId ? agents.find((a) => a.id === e.agentId) : undefined;
-    setView("agents");
-    if (agent) openAgent(agent.id);
-  };
+  /** Deep link: an activity line opens the agent it happened on — the
+   * exact tab, the pulsing card and the drawer with the details. */
+  const openEvent = (e: FeedEvent) => openActionable(e);
 
   return (
     <div className="stagger mx-auto max-w-[1240px] px-5 pt-10 pb-12 sm:px-8">
@@ -291,8 +289,16 @@ export function PlanOverview() {
           </div>
         </div>
 
-        {/* Live status — overall written, at a glance */}
-        <div className="flex items-center gap-4 rounded-[24px] border border-slate-200 bg-white px-6 py-5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]">
+        {/* Live status — overall written, at a glance. While drafting work
+            is running, the card wears the working stroke: the same comet of
+            light the drafting agent cards wear, so "agents are working" is
+            an animation you can see from the plan itself. */}
+        <div
+          style={{ "--ring-radius": "25px" } as React.CSSProperties}
+          className={`relative flex items-center gap-4 rounded-[24px] border border-slate-200 bg-white px-6 py-5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] ${
+            c.drafting > 0 ? "working-ring" : ""
+          }`}
+        >
           <AgentBuddy size={48} mood="happy" seed={5} />
           <div>
             <div className="text-sm font-bold text-slate-900">Agents running</div>

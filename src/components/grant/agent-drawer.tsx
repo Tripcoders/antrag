@@ -107,7 +107,7 @@ export function AgentDrawer() {
         onClick={close}
       />
       <aside
-        className={`absolute top-0 right-0 flex h-full w-full max-w-[460px] flex-col bg-white shadow-[-24px_0_64px_-24px_rgba(15,23,42,0.28)] ${
+        className={`absolute top-0 right-0 flex h-full w-full max-w-[560px] flex-col bg-white shadow-[-24px_0_64px_-24px_rgba(15,23,42,0.28)] ${
           closing
             ? "translate-x-full transition-transform duration-[430ms] ease-[cubic-bezier(0.4,0,1,1)]"
             : "animate-drawer-in"

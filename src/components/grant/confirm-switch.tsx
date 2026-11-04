@@ -82,9 +82,10 @@ export function ConfirmSwitch({ current, target, onConfirm, onCancel }: ConfirmS
         }`}
       />
 
-      {/* The card */}
+      {/* The card — wide enough that both sides of the move, the reason
+          and the two actions all breathe without a single truncation. */}
       <div
-        className={`relative w-full max-w-[400px] rounded-[24px] border border-slate-200/80 bg-white p-7 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_64px_-24px_rgba(15,23,42,0.28)] ${
+        className={`relative w-full max-w-[600px] rounded-[24px] border border-slate-200/80 bg-white p-7 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_64px_-24px_rgba(15,23,42,0.28)] ${
           leaving ? "animate-modal-out" : "animate-modal-in"
         }`}
       >
