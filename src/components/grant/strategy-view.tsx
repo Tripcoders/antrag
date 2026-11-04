@@ -96,15 +96,15 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
       {/* Coverage */}
       <div className="mt-6 rounded-2xl bg-slate-50/90 p-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[12.5px] font-semibold text-slate-600">
+          <span className="text-[14.5px] font-semibold text-slate-600">
             <span className="font-bold text-slate-900">{formatEur(s.covered)}</span> covered
           </span>
           {s.gap < 0 ? (
-            <span className="inline-flex items-center rounded-full bg-rose-100/80 px-2.5 py-1 text-xs font-bold text-rose-600">
+            <span className="inline-flex items-center rounded-full bg-rose-100/80 px-3 py-1 text-[14px] font-bold text-rose-600">
               {formatEur(s.gap).replace("-", "−")} gap
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-full bg-emerald-100/80 px-2.5 py-1 text-xs font-bold text-emerald-700">
+            <span className="inline-flex items-center rounded-full bg-emerald-100/80 px-3 py-1 text-[14px] font-bold text-emerald-700">
               Fully funded
             </span>
           )}
@@ -119,28 +119,28 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
 
       {/* Funding mix */}
       <div className="mt-5 flex-1">
-        <div className="text-[10.5px] font-bold tracking-[0.08em] text-slate-400 uppercase">Funding mix</div>
-        <ul className="mt-1">
+        <div className="text-[12.5px] font-bold tracking-[0.08em] text-slate-400 uppercase">Funding mix</div>
+        <ul className="mt-1.5">
           {s.funders.map((f) => (
             <li
               key={f.name + f.program}
-              className="-mx-1.5 flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors duration-200 hover:bg-slate-50"
+              className="-mx-1.5 flex items-center gap-3 rounded-xl px-1.5 py-2.5 transition-colors duration-200 hover:bg-slate-50"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10.5px] font-bold text-slate-500">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[12px] font-bold text-slate-500">
                 {initialsOf(f.name)}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-[13.5px] font-semibold text-slate-900">{f.name}</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="truncate text-[15.5px] font-semibold text-slate-900">{f.name}</span>
                   {f.anchor && (
-                    <span className="inline-flex items-center rounded-full bg-cyan-100/70 px-2 py-0.5 text-[10.5px] font-bold text-teal-700">
+                    <span className="inline-flex items-center rounded-full bg-cyan-100/70 px-2 py-0.5 text-[12.5px] font-bold text-teal-700">
                       Anchor
                     </span>
                   )}
                 </div>
-                <p className="truncate text-xs text-slate-400">{f.program}</p>
+                <p className="mt-0.5 truncate text-[14px] text-slate-400">{f.program}</p>
               </div>
-              <span className="shrink-0 text-[13.5px] font-bold tabular-nums text-slate-900">
+              <span className="shrink-0 text-[15.5px] font-bold tabular-nums text-slate-900">
                 {formatEur(f.amount)}
               </span>
             </li>

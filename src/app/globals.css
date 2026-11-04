@@ -431,11 +431,8 @@ html {
   50% { transform: translateY(-2px); }
 }
 
-/* The question card floats above the buddy's head */
-@keyframes buddy-ask {
-  0%, 100% { transform: translateY(0) scale(1); opacity: 0.96; }
-  50% { transform: translateY(-2.5px) scale(1.05); opacity: 1; }
-}
+/* The question mark badge sits perfectly still — a steady marker,
+   never a distraction (the user asked for it frozen). */
 
 .buddy-blink {
   animation: buddy-blink var(--blink-every, 5.6s) ease-in-out var(--blink-delay, 0s) infinite;
@@ -446,7 +443,7 @@ html {
 }
 
 .buddy-ask {
-  animation: buddy-ask 3.4s ease-in-out infinite;
+  /* static by design */
 }
 
 /* ── The caution placard ──
@@ -481,6 +478,24 @@ html {
   animation:
     rise-sm 0.5s cubic-bezier(0.16, 1, 0.3, 1) both,
     release-out 0.5s ease 3.9s both;
+}
+
+/* ── Quarantine row closing — a released task folds shut ──
+   The row is pinned at its measured height, then the height and the
+   divider ease to zero while the content fades upward. Everything below
+   follows the collapsing edge, so the space the row held simply closes
+   and the list re-stacks itself. */
+.row-closing {
+  height: 0 !important;
+  opacity: 0;
+  transform: translateY(-10px);
+  border-top-width: 0 !important;
+  transition:
+    height 0.62s cubic-bezier(0.65, 0, 0.35, 1),
+    border-top-width 0.3s ease,
+    opacity 0.45s ease 0.08s,
+    transform 0.55s cubic-bezier(0.5, 0, 0.75, 0.6);
+  will-change: height, opacity;
 }
 
 /* ── Respect users who prefer stillness ── */
@@ -525,5 +540,11 @@ html {
   }
   .release-row {
     opacity: 1;
+  }
+  /* Stillness also skips the fold: released rows disappear without the
+     closing animation. */
+  .row-closing {
+    transition: none;
+    will-change: auto;
   }
 }

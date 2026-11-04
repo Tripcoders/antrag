@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   IcCheck,
   IcClock,
@@ -22,19 +22,71 @@ import { OriginButton } from "@/components/ui/origin-button";
  * QuarantineBoard — the Blocked tab.
  *
  * One place for everything that is held: why it is blocked, what has to
- * happen for it to be released, and the action itself inline. Released
- * work moves visibly on to the next stage (drafting) and is kept in the
- * "Released today" trace below. The tab pills above are the only
+ * happen for it to be released, and the action itself inline. When a task
+ * is released it does not just vanish: its row folds shut (height easing
+ * to zero), the rows below slide up to take its place, and only then does
+ * the snackbar report the retry. The tab pills above are the only
  * navigation — this board adds none of its own.
  */
+
+/** A released row, frozen at its last live state while it plays its closing animation. */
+interface ExitEntry {
+  key: string;
+  agent: Agent;
+}
+
 export function QuarantineBoard({ onOpenAgent }: { onOpenAgent: (id: number) => void }) {
   const { agents, unblocks } = useGrant();
 
-  const held = agents
-    .filter((a) => a.state === "needs" || a.state === "blocked")
-    .sort((x, y) => (x.pausedAt ?? 0) - (y.pausedAt ?? 0));
-  const asking = held.filter((a) => a.state === "needs");
-  const retrying = held.filter((a) => a.state === "blocked");
+  const held = useMemo(
+    () =>
+      agents
+        .filter((a) => a.state === "needs" || a.state === "blocked")
+        .sort((x, y) => (x.pausedAt ?? 0) - (y.pausedAt ?? 0)),
+    [agents]
+  );
+
+  // Rows that were just released stay on the board for one closing beat.
+  // useLayoutEffect keeps the snapshot in the very same commit as the
+  // removal, so the row never visibly blinks out of existence.
+  const [exiting, setExiting] = useState<ExitEntry[]>([]);
+  const prevHeldRef = useRef<Agent[]>([]);
+  const exitSeqRef = useRef(0);
+
+  useLayoutEffect(() => {
+    const prev = prevHeldRef.current;
+    prevHeldRef.current = held;
+    const gone = prev.filter((p) => !held.some((h) => h.id === p.id));
+    if (gone.length > 0) {
+      setExiting((list) => [
+        ...list,
+        ...gone.map((g) => ({ key: `x${++exitSeqRef.current}-${g.id}`, agent: g })),
+      ]);
+    }
+  }, [held]);
+
+  const dropExited = useCallback((key: string) => {
+    setExiting((list) => list.filter((e) => e.key !== key));
+  }, []);
+
+  // Each section renders its live rows and its still-closing copies in
+  // one stable order — everything below the closing row glides upward
+  // as its height folds to zero.
+  const sectionItems = useCallback(
+    (state: "needs" | "blocked") =>
+      [
+        ...held
+          .filter((a) => a.state === state)
+          .map((a) => ({ key: `live-${a.id}`, agent: a, exit: null as ExitEntry | null })),
+        ...exiting
+          .filter((e) => e.agent.state === state)
+          .map((e) => ({ key: `exit-${e.key}`, agent: e.agent, exit: e as ExitEntry | null })),
+      ].sort((x, y) => (x.agent.pausedAt ?? 0) - (y.agent.pausedAt ?? 0)),
+    [held, exiting]
+  );
+
+  const askingItems = sectionItems("needs");
+  const retryingItems = sectionItems("blocked");
 
   // Everything released today, newest first — straight from the traceable log.
   const releasedToday = useMemo(() => {
@@ -43,7 +95,8 @@ export function QuarantineBoard({ onOpenAgent }: { onOpenAgent: (id: number) => 
     return unblocks.filter((u) => new Date(u.at).getTime() >= start.getTime());
   }, [unblocks]);
 
-  const empty = held.length === 0;
+  const settling = exiting.length > 0;
+  const empty = held.length === 0 && !settling;
 
   return (
     <section
@@ -59,7 +112,7 @@ export function QuarantineBoard({ onOpenAgent }: { onOpenAgent: (id: number) => 
         <span className="text-xs text-slate-400">
           {empty
             ? "Nothing held right now"
-            : `${asking.length} waiting on an answer · ${retrying.length} on a retry`}
+            : `${askingItems.length} waiting on an answer · ${retryingItems.length} on a retry`}
         </span>
       </div>
 
@@ -76,19 +129,27 @@ export function QuarantineBoard({ onOpenAgent }: { onOpenAgent: (id: number) => 
         </div>
       ) : (
         <>
-          {asking.length > 0 && (
-            <BoardSection label="Waiting on your answer" count={asking.length}>
-              {asking.map((a) => (
-                <QuarantineRow key={a.id} a={a} onOpenAgent={onOpenAgent} />
-              ))}
+          {askingItems.length > 0 && (
+            <BoardSection label="Waiting on your answer" count={askingItems.length}>
+              {askingItems.map((item) =>
+                item.exit ? (
+                  <ClosingRow key={item.key} entry={item.exit} onDone={dropExited} />
+                ) : (
+                  <QuarantineRow key={item.key} a={item.agent} onOpenAgent={onOpenAgent} />
+                )
+              )}
             </BoardSection>
           )}
 
-          {retrying.length > 0 && (
-            <BoardSection label="Waiting on a retry" count={retrying.length}>
-              {retrying.map((a) => (
-                <QuarantineRow key={a.id} a={a} onOpenAgent={onOpenAgent} />
-              ))}
+          {retryingItems.length > 0 && (
+            <BoardSection label="Waiting on a retry" count={retryingItems.length}>
+              {retryingItems.map((item) =>
+                item.exit ? (
+                  <ClosingRow key={item.key} entry={item.exit} onDone={dropExited} />
+                ) : (
+                  <QuarantineRow key={item.key} a={item.agent} onOpenAgent={onOpenAgent} />
+                )
+              )}
             </BoardSection>
           )}
 
@@ -189,41 +250,32 @@ function BoardSection({
   );
 }
 
-function QuarantineRow({ a, onOpenAgent }: { a: Agent; onOpenAgent: (id: number) => void }) {
-  const hot = useGrant((s) => s.highlightAgentId) === a.id;
-  const rowRef = useRef<HTMLLIElement>(null);
-  const [choice, setChoice] = useState<string | null>(null);
-  const [freeText, setFreeText] = useState("");
-  const [busy, setBusy] = useState(false);
+/* The shared row body — the live row and its frozen closing copy render
+   the exact same markup, so the fold reads as the same row closing. */
+interface RowBodyProps {
+  a: Agent;
+  busy: boolean;
+  choice: string | null;
+  freeText: string;
+  onChoice: (s: string | null) => void;
+  onFreeText: (s: string) => void;
+  onRelease: () => void;
+  onOpenAgent?: (id: number) => void;
+}
 
-  // A release link landed here: glide the row into view, then pulse.
-  useEffect(() => {
-    if (hot) rowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [hot]);
-
+function RowBody({ a, busy, choice, freeText, onChoice, onFreeText, onRelease, onOpenAgent }: RowBodyProps) {
   const q = a.question !== undefined ? QUESTIONS[a.question] : null;
   const needs = a.state === "needs";
   const canSubmit = needs && (choice !== null || freeText.trim().length > 0);
   const stepName = WORK_STEPS[a.step - 1]?.name ?? "drafting";
   const dl = deadlineInfo(a.closesIn);
 
-  const release = async () => {
-    if (busy) return;
-    setBusy(true);
-    if (needs) await confirmAnswer(a, choice ?? freeText.trim());
-    else await confirmRetry(a);
-    setBusy(false);
-  };
-
   return (
-    <li
-      ref={rowRef}
-      className={`p-5 transition-colors duration-300 sm:p-6 ${hot ? "agent-pulse-row" : ""}`}
-    >
+    <div className="p-5 sm:p-6">
       <div className="flex items-start gap-3.5">
         {/* Who is held */}
         <button
-          onClick={() => onOpenAgent(a.id)}
+          onClick={onOpenAgent ? () => onOpenAgent(a.id) : undefined}
           className="relative shrink-0 cursor-pointer"
           aria-label={`Open ${a.funder}`}
         >
@@ -294,8 +346,8 @@ function QuarantineRow({ a, onOpenAgent }: { a: Agent; onOpenAgent: (id: number)
                   <button
                     key={s}
                     onClick={() => {
-                      setChoice(s);
-                      setFreeText("");
+                      onChoice(s);
+                      onFreeText("");
                     }}
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
                       choice === s
@@ -310,8 +362,8 @@ function QuarantineRow({ a, onOpenAgent }: { a: Agent; onOpenAgent: (id: number)
               <textarea
                 value={freeText}
                 onChange={(e) => {
-                  setFreeText(e.target.value);
-                  setChoice(null);
+                  onFreeText(e.target.value);
+                  onChoice(null);
                 }}
                 placeholder="Or write your own answer"
                 rows={2}
@@ -321,7 +373,7 @@ function QuarantineRow({ a, onOpenAgent }: { a: Agent; onOpenAgent: (id: number)
                 variant="primary"
                 loading={busy}
                 disabled={!canSubmit}
-                onClick={release}
+                onClick={onRelease}
                 className={`mt-2.5 w-full rounded-lg py-2.5 text-[13px] font-bold sm:w-auto sm:px-5 ${
                   canSubmit ? "" : "cursor-not-allowed bg-slate-100 text-slate-400 shadow-none"
                 }`}
@@ -338,16 +390,90 @@ function QuarantineRow({ a, onOpenAgent }: { a: Agent; onOpenAgent: (id: number)
               <OriginButton
                 variant="primary"
                 loading={busy}
-                onClick={release}
+                onClick={onRelease}
                 className="mt-2.5 w-full rounded-lg py-2.5 text-[13px] font-bold sm:w-auto sm:px-5"
               >
                 {!busy && <IcRestart size={14} />}
-                {busy ? "Confirming…" : "Retry as PDF/A & release"}
+                {busy ? "Retrying…" : "Retry as PDF/A & release"}
               </OriginButton>
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function QuarantineRow({ a, onOpenAgent }: { a: Agent; onOpenAgent: (id: number) => void }) {
+  const hot = useGrant((s) => s.highlightAgentId) === a.id;
+  const rowRef = useRef<HTMLLIElement>(null);
+  const [choice, setChoice] = useState<string | null>(null);
+  const [freeText, setFreeText] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // A release link landed here: glide the row into view, then pulse.
+  useEffect(() => {
+    if (hot) rowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [hot]);
+
+  const needs = a.state === "needs";
+
+  const release = async () => {
+    if (busy) return;
+    setBusy(true);
+    // A deliberate beat on the spinner — the work reads as happening —
+    // then the confirmation lands and the row folds shut.
+    await new Promise((r) => window.setTimeout(r, 650));
+    if (needs) await confirmAnswer(a, choice ?? freeText.trim());
+    else await confirmRetry(a);
+    setBusy(false);
+  };
+
+  return (
+    <li ref={rowRef} className={hot ? "agent-pulse-row" : ""}>
+      <RowBody
+        a={a}
+        busy={busy}
+        choice={choice}
+        freeText={freeText}
+        onChoice={setChoice}
+        onFreeText={setFreeText}
+        onRelease={release}
+        onOpenAgent={onOpenAgent}
+      />
+    </li>
+  );
+}
+
+/* The released row's final bow: pinned at full height, then folded shut —
+   height and divider easing to zero while the content fades upward. The
+   rows below follow the collapsing edge, so the space it held simply
+   closes and the list re-stacks itself. */
+function ClosingRow({ entry, onDone }: { entry: ExitEntry; onDone: (key: string) => void }) {
+  const ref = useRef<HTMLLIElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Pin the starting height, commit it with a reflow, then fold.
+    el.style.height = `${el.offsetHeight}px`;
+    void el.offsetHeight;
+    el.classList.add("row-closing");
+    const t = window.setTimeout(() => onDone(entry.key), 680);
+    return () => window.clearTimeout(t);
+  }, [entry.key, onDone]);
+
+  return (
+    <li ref={ref} aria-hidden className="pointer-events-none overflow-hidden">
+      <RowBody
+        a={entry.agent}
+        busy={false}
+        choice={null}
+        freeText=""
+        onChoice={() => undefined}
+        onFreeText={() => undefined}
+        onRelease={() => undefined}
+      />
     </li>
   );
 }

@@ -66,13 +66,18 @@ export async function confirmRetry(a: Agent): Promise<boolean> {
       unblocked: data.agent?.stepName ?? WORK_STEPS[a.step - 1]?.name ?? "drafting",
     });
     g.pulseAgent(a.id);
-    snack({
-      tone: "agent",
-      title: "Confirmed — agent unblocked",
-      description: `${a.funder} · retried the upload — now ${data.agent?.stepName ?? "drafting again"}.`,
-      actionLabel: "View agent",
-      onAction: () => linkBackToAgent(a.id),
-    });
+    // The retried row is folding shut right now — let the closing
+    // animation read before the report lands, so the eye sees the task
+    // close, the list re-stack, and THEN the confirmation arrive.
+    window.setTimeout(() => {
+      snack({
+        tone: "agent",
+        title: "Task retried — released",
+        description: `${a.funder} · retried the attachment as PDF/A — now “${data.agent?.stepName ?? "drafting"}”.`,
+        actionLabel: "View agent",
+        onAction: () => linkBackToAgent(a.id),
+      });
+    }, 520);
     return true;
   } catch {
     snack({
