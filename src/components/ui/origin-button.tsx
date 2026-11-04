@@ -29,10 +29,8 @@ const FILL_EASE = [0.16, 1, 0.3, 1] as const;
 type OriginButtonVariant = "outline" | "primary";
 
 const VARIANT_CLASSES: Record<OriginButtonVariant, string> = {
-  outline:
-    "border border-slate-200 bg-white text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
-  primary:
-    "bg-blue-600 text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.55)] hover:bg-blue-700 hover:shadow-[0_10px_24px_-10px_rgba(37,99,235,0.6)]",
+  outline: "border border-slate-200 bg-white text-slate-700",
+  primary: "bg-blue-600 text-white hover:bg-blue-700",
 };
 
 type ButtonHTMLAttributesForMotion = Omit<

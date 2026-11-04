@@ -286,16 +286,11 @@ html {
 .stagger-grid > *:nth-child(n + 5) { animation-delay: 0.60s; }
 
 /* ── The working ring ──
-   A whisper of light that travels once around the card border every 7s.
-   Barely-there alpha, hairline width — presence, not noise. */
-@property --ring-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes ring-rotate {
-  to { --ring-angle: 360deg; }
+   A flat, hairline ring that breathes around the card border every few
+   seconds. One solid colour, no gradient, no glow — presence, not noise. */
+@keyframes ring-breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
 }
 
 .working-ring::after {
@@ -304,20 +299,12 @@ html {
   inset: -1px;
   border-radius: 19px;
   padding: 1.5px;
-  background: conic-gradient(
-    from var(--ring-angle),
-    rgba(37, 99, 235, 0) 0deg,
-    rgba(37, 99, 235, 0) 218deg,
-    rgba(37, 99, 235, 0.22) 285deg,
-    rgba(35, 94, 231, 0.42) 335deg,
-    rgba(37, 202, 229, 0.30) 352deg,
-    rgba(37, 99, 235, 0) 360deg
-  );
+  background: rgba(37, 99, 235, 0.26);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  animation: ring-rotate 7s linear infinite;
+  animation: ring-breathe 3.4s ease-in-out infinite;
   pointer-events: none;
 }
 

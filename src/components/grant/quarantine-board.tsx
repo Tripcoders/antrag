@@ -299,7 +299,7 @@ function QuarantineRow({ a, onOpenAgent }: { a: Agent; onOpenAgent: (id: number)
                     }}
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
                       choice === s
-                        ? "border-amber-500 bg-amber-500 text-white shadow-[0_4px_12px_-4px_rgba(245,158,11,0.5)]"
+                        ? "border-amber-500 bg-amber-500 text-white"
                         : "border-amber-200 bg-white text-slate-700 hover:border-amber-400"
                     }`}
                   >

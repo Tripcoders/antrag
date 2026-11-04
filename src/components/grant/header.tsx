@@ -54,10 +54,10 @@ function WorkspaceMenu({ className }: { className?: string }) {
       className={className}
       trigger={(open) => (
         <span
-          className={`flex max-w-[300px] items-center gap-2.5 rounded-xl border py-2 pr-2.5 pl-2 transition-all duration-300 ${
+          className={`flex max-w-[300px] items-center gap-2.5 rounded-xl border py-2 pr-2.5 pl-2 transition-colors duration-300 ${
             open
-              ? "border-blue-300 bg-blue-50/50 shadow-[0_0_0_3px_rgba(37,99,235,0.08)]"
-              : "border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300"
+              ? "border-blue-300 bg-blue-50/50"
+              : "border-slate-200 bg-white hover:border-slate-300"
           }`}
         >
           <OrgLogo src={workspace.logo} size="sm" />
@@ -96,7 +96,7 @@ function ViewTabs({ className }: { className?: string }) {
     <nav aria-label="View" className={cn("relative flex w-fit shrink-0 rounded-full bg-slate-100/90 p-1", className)}>
       <span
         aria-hidden
-        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-white shadow-[0_1px_3px_rgba(15,23,42,0.10),0_0_0_1px_rgba(15,23,42,0.03)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full border border-slate-200 bg-white transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           view === "agents" ? "translate-x-full" : "translate-x-0"
         }`}
       />
@@ -200,7 +200,7 @@ function AutopilotSwitch({ className }: { className?: string }) {
         }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full border border-slate-200 bg-white transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             autopilot ? "translate-x-4" : ""
           }`}
         />

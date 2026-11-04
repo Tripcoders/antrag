@@ -20,7 +20,7 @@ export const WORKSPACES: Workspace[] = [
     id: "jzn",
     name: "Jugendzentrum Neukölln e.V.",
     initials: "JN",
-    logo: "/organizations/fvm.svg",
+    logo: "/organizations/govone-solutions.svg",
     members: 14,
     projects: 3,
     city: "Berlin",

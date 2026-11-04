@@ -66,7 +66,6 @@ function CautionSign({ size }: { size: number }) {
         width="100%"
         height="100%"
         fill="none"
-        className="drop-shadow-[0_3px_7px_rgba(245,158,11,0.38)]"
       >
         {/* the stick it is held by */}
         <rect x="12.6" y="19" width="2.8" height="20" rx="1.4" fill="#B6C0CD" />
@@ -123,7 +122,7 @@ export function AgentBuddy({ size, mood = "idle", seed = 1, float = true, holdSi
           and in the drawer, where it talks to you, a full caution sign. */}
       {mood === "asking" && holdSign && size >= 38 && <CautionSign size={size} />}
       {mood === "asking" && !holdSign && size >= 36 && (
-        <span className="buddy-ask absolute -top-2 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-[8px] border border-amber-200/90 bg-white text-[12px] font-bold text-amber-600 shadow-[0_3px_10px_-2px_rgba(245,158,11,0.35)]">
+        <span className="buddy-ask absolute -top-2 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-[8px] border border-amber-200/90 bg-white text-[12px] font-bold text-amber-600">
           ?
         </span>
       )}

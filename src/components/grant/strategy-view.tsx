@@ -6,43 +6,44 @@ import {
   IcAltArrowRight,
 } from "@/components/icons/solar";
 import {
-  IcBranchingBold,
-  IcMagnetBold,
-  IcBuildingsBold,
-  IcRouteBold,
-} from "@/components/icons/solar-filled";
+  IcSplitDuotone,
+  IcAnchorDuotone,
+  IcSingleDuotone,
+  IcSequentialDuotone,
+} from "@/components/icons/solar-duotone";
 import { OriginButton } from "@/components/ui/origin-button";
 import { STRATEGIES, PROJECT_NAME, TOTAL_BUDGET, formatEur, type Strategy } from "@/lib/grant-data";
 import { useGrant } from "@/lib/sim-store";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
 
 /*
- * Filled Solar icons, bare — no background tile, just the solid coloured
- * glyph. One hue per card, driven entirely by currentColor.
+ * Duo-tone Solar icons, bare — no background tile, no gradients. Each
+ * glyph carries two tones of the one hue the card assumes: a solid body
+ * and a softened 38% layer of that same currentColor.
  */
-const META: Record<string, { icon: typeof IcMagnetBold; iconCls: string; bar: string; num: string }> = {
+const META: Record<string, { icon: typeof IcAnchorDuotone; iconCls: string; bar: string; num: string }> = {
   split: {
-    icon: IcBranchingBold,
+    icon: IcSplitDuotone,
     iconCls: "text-cyan-500",
-    bar: "from-cyan-500 to-cyan-400",
+    bar: "bg-cyan-500",
     num: "text-cyan-700",
   },
   anchor: {
-    icon: IcMagnetBold,
+    icon: IcAnchorDuotone,
     iconCls: "text-blue-600",
-    bar: "from-blue-600 to-blue-400",
+    bar: "bg-blue-600",
     num: "text-blue-700",
   },
   single: {
-    icon: IcBuildingsBold,
+    icon: IcSingleDuotone,
     iconCls: "text-slate-700",
-    bar: "from-slate-700 to-slate-500",
+    bar: "bg-slate-700",
     num: "text-slate-800",
   },
   sequential: {
-    icon: IcRouteBold,
+    icon: IcSequentialDuotone,
     iconCls: "text-teal-500",
-    bar: "from-teal-600 to-teal-400",
+    bar: "bg-teal-600",
     num: "text-teal-700",
   },
 };
@@ -70,10 +71,10 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
           : "border-slate-200 hover:border-slate-300 hover:shadow-[0_18px_40px_-26px_rgba(15,23,42,0.16)]"
       }`}
     >
-      {/* Headline row: filled icon, title, share — the icon stands bare on
-          the card, no tile behind it, colour carrying the identity alone. */}
+      {/* Headline row: duo-tone icon, title, share — the glyph stands bare
+          on the card, two tones of one hue carrying the identity alone. */}
       <div className="flex items-start gap-4 sm:gap-5">
-        <Icon size={26} className={`mt-0.5 shrink-0 sm:!h-[28px] sm:!w-[28px] ${meta.iconCls}`} />
+        <Icon size={30} className={`mt-0.5 shrink-0 ${meta.iconCls}`} />
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <h2 className="text-[20px] leading-7 font-bold tracking-tight text-slate-900 sm:text-[22px]">
@@ -110,7 +111,7 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
         </div>
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
           <div
-            className={`h-full rounded-full bg-gradient-to-r transition-[width] duration-700 ease-out ${meta.bar}`}
+            className={`h-full rounded-full transition-[width] duration-700 ease-out ${meta.bar}`}
             style={{ width: `${Math.min(100, s.percent)}%` }}
           />
         </div>
@@ -181,7 +182,7 @@ export function StrategyView() {
           <h1 className="mt-5 text-[36px] leading-[1.08] font-bold tracking-tight text-slate-900 sm:text-[44px]">
             How should we fund{" "}
             <br className="hidden sm:block" />
-            <span className="bg-gradient-to-r from-[#235EE7] to-[#25CAE5] bg-clip-text text-transparent">
+            <span className="text-blue-600">
               {formatEur(TOTAL_BUDGET)}
             </span>
             ?

@@ -146,7 +146,7 @@ export function AgentDrawer() {
             <button
               onClick={close}
               aria-label="Close"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 hover:rotate-90 hover:bg-slate-50"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-all duration-300 hover:rotate-90 hover:bg-slate-50"
             >
               <IcCloseCircle size={16} />
             </button>
@@ -193,8 +193,8 @@ export function AgentDrawer() {
                     }}
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
                       choice === s
-                        ? "border-amber-500 bg-amber-500 text-white shadow-[0_4px_12px_-4px_rgba(245,158,11,0.5)]"
-                        : "border-amber-300 bg-white text-slate-700 hover:border-amber-400 hover:shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                        ? "border-amber-500 bg-amber-500 text-white"
+                        : "border-amber-300 bg-white text-slate-700 hover:border-amber-400"
                     }`}
                   >
                     {s}
