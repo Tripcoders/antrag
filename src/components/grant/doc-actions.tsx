@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { IcCloudUpload, IcDocumentText, IcFileCheck, IcRestart } from "@/components/icons/solar";
+import { OriginButton } from "@/components/ui/origin-button";
 import { useGrant } from "@/lib/sim-store";
 import { type DocDef, formatSize } from "@/lib/grant-data";
 import { fmtStamp } from "@/lib/time";
 import { requestUnblock } from "@/lib/unblock";
 import { snack } from "./snackbar";
-import { Spinner } from "./spinner";
 
 /**
  * DocActions — the real upload & confirm flow for one project document.
@@ -125,55 +125,55 @@ export function DocActions({ doc }: { doc: DocDef }) {
             </span>
           </div>
           <div className="mt-3 flex gap-2">
-            <button
+            <OriginButton
+              variant="primary"
+              loading={confirming}
               onClick={confirmDoc}
-              disabled={confirming}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-bold text-white shadow-[0_4px_12px_-6px_rgba(37,99,235,0.6)] transition-colors duration-300 ${
-                confirming ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
-              }`}
+              className="flex-1 rounded-lg px-3 py-2 text-[13px] font-bold"
             >
-              {confirming ? <Spinner size={14} /> : <IcFileCheck size={14} />}
+              {!confirming && <IcFileCheck size={14} className="opacity-90" />}
               {confirming ? "Confirming…" : "Confirm & verify"}
-            </button>
-            <button
+            </OriginButton>
+            <OriginButton
+              variant="outline"
               onClick={pick}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors duration-300 hover:bg-slate-50"
+              className="rounded-lg px-3 py-2 text-[13px] font-semibold"
             >
-              <IcRestart size={13} className="text-slate-400" />
+              <IcRestart size={13} className="opacity-50" />
               Replace
-            </button>
+            </OriginButton>
           </div>
         </div>
       )}
 
       {!busy && !file && doc.status === "upload" && (
-        <button
+        <OriginButton
+          variant="outline"
           onClick={pick}
-          className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-slate-300 hover:bg-slate-50"
+          className="mt-3 w-full rounded-lg py-2 text-sm font-semibold"
         >
-          <IcCloudUpload size={15} className="text-slate-500" />
+          <IcCloudUpload size={15} className="opacity-70" />
           Upload file
-        </button>
+        </OriginButton>
       )}
 
       {!busy && !file && doc.status === "confirm" && (
         <div className="mt-3 flex gap-2">
-          <button
+          <OriginButton
+            variant="primary"
+            loading={confirming}
             onClick={confirmDoc}
-            disabled={confirming}
-            className={`inline-flex cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors duration-300 ${
-              confirming ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
-            }`}
+            className="rounded-lg px-4 py-2 text-sm font-semibold"
           >
-            {confirming ? <Spinner size={14} /> : null}
             {confirming ? "Confirming…" : "Confirm"}
-          </button>
-          <button
+          </OriginButton>
+          <OriginButton
+            variant="outline"
             onClick={pick}
-            className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors duration-300 hover:bg-slate-50"
+            className="rounded-lg px-3.5 py-2 text-sm font-semibold"
           >
             Upload newer
-          </button>
+          </OriginButton>
         </div>
       )}
     </div>

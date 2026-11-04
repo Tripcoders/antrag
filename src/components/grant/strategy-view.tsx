@@ -6,42 +6,42 @@ import {
   IcAltArrowRight,
 } from "@/components/icons/solar";
 import {
-  IcBranchingDuotone,
-  IcMagnetDuotone,
-  IcBuildingsDuotone,
-  IcRouteDuotone,
-} from "@/components/icons/duotone";
+  IcBranchingBold,
+  IcMagnetBold,
+  IcBuildingsBold,
+  IcRouteBold,
+} from "@/components/icons/solar-filled";
+import { OriginButton } from "@/components/ui/origin-button";
 import { STRATEGIES, PROJECT_NAME, TOTAL_BUDGET, formatEur, type Strategy } from "@/lib/grant-data";
 import { useGrant } from "@/lib/sim-store";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
 
 /*
- * Dual-tone icon tiles: a soft filled body sits under the bold outline, and
- * the tinted tile behind it lets both tones read clearly. One hue per card,
- * driven entirely by currentColor so tile + icon always match.
+ * Filled Solar icons, bare — no background tile, just the solid coloured
+ * glyph. One hue per card, driven entirely by currentColor.
  */
-const META: Record<string, { icon: typeof IcBranchingDuotone; tile: string; bar: string; num: string }> = {
+const META: Record<string, { icon: typeof IcMagnetBold; iconCls: string; bar: string; num: string }> = {
   split: {
-    icon: IcBranchingDuotone,
-    tile: "bg-cyan-50 text-cyan-600 ring-cyan-100",
+    icon: IcBranchingBold,
+    iconCls: "text-cyan-500",
     bar: "from-cyan-500 to-cyan-400",
     num: "text-cyan-700",
   },
   anchor: {
-    icon: IcMagnetDuotone,
-    tile: "bg-blue-50 text-blue-600 ring-blue-100",
+    icon: IcMagnetBold,
+    iconCls: "text-blue-600",
     bar: "from-blue-600 to-blue-400",
     num: "text-blue-700",
   },
   single: {
-    icon: IcBuildingsDuotone,
-    tile: "bg-slate-100 text-slate-600 ring-slate-200/80",
+    icon: IcBuildingsBold,
+    iconCls: "text-slate-700",
     bar: "from-slate-700 to-slate-500",
     num: "text-slate-800",
   },
   sequential: {
-    icon: IcRouteDuotone,
-    tile: "bg-teal-50 text-teal-600 ring-teal-100",
+    icon: IcRouteBold,
+    iconCls: "text-teal-500",
     bar: "from-teal-600 to-teal-400",
     num: "text-teal-700",
   },
@@ -70,13 +70,10 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
           : "border-slate-200 hover:border-slate-300 hover:shadow-[0_18px_40px_-26px_rgba(15,23,42,0.16)]"
       }`}
     >
-      {/* Headline row: icon tile, title, share */}
+      {/* Headline row: filled icon, title, share — the icon stands bare on
+          the card, no tile behind it, colour carrying the identity alone. */}
       <div className="flex items-start gap-4 sm:gap-5">
-        <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 sm:h-11 sm:w-11 ${meta.tile}`}
-        >
-          <Icon size={21} className="sm:!h-[23px] sm:!w-[23px]" />
-        </div>
+        <Icon size={26} className={`mt-0.5 shrink-0 sm:!h-[28px] sm:!w-[28px] ${meta.iconCls}`} />
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <h2 className="text-[20px] leading-7 font-bold tracking-tight text-slate-900 sm:text-[22px]">
@@ -150,27 +147,23 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
         </ul>
       </div>
 
-      {/* Launch */}
-      <button
+      {/* Launch — outlined cards fill with the primary from the pointer
+          origin; the selected card's filled button deepens on hover. */}
+      <OriginButton
+        variant={selected ? "primary" : "outline"}
         onClick={(e) => {
           e.stopPropagation();
           launch(s.id);
         }}
-        className={`group/btn mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold transition-all duration-300 active:scale-[0.99] ${
-          selected
-            ? "bg-blue-600 text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,0.55)] hover:bg-blue-700 hover:shadow-[0_14px_28px_-10px_rgba(37,99,235,0.5)]"
-            : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-        }`}
+        className="group/btn mt-6 w-full rounded-xl py-3 font-bold"
       >
         <AgentBuddyInline size={18} />
         Launch agents
         <IcAltArrowRight
           size={15}
-          className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-1 ${
-            selected ? "text-white" : "text-slate-400"
-          }`}
+          className="opacity-60 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-1"
         />
-      </button>
+      </OriginButton>
       <span className="sr-only">{`Strategy option ${index + 1}`}</span>
     </article>
   );

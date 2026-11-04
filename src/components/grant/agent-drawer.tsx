@@ -11,7 +11,7 @@ import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
 import { DocActions } from "./doc-actions";
 import { FunderIntel } from "./funder-intel";
-import { Spinner } from "./spinner";
+import { OriginButton } from "@/components/ui/origin-button";
 
 export function AgentDrawer() {
   const { agents, openAgentId, openAgent, docs } = useGrant();
@@ -211,35 +211,32 @@ export function AgentDrawer() {
                 rows={3}
                 className="mt-3 w-full resize-none rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-800 transition-colors duration-300 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
               />
-              <button
+              <OriginButton
+                variant="primary"
+                loading={sending}
+                disabled={!canSubmit}
                 onClick={submit}
-                disabled={!canSubmit || sending}
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold transition-all duration-300 ${
-                  canSubmit && !sending
-                    ? "cursor-pointer bg-blue-600 text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] hover:bg-blue-700"
-                    : canSubmit && sending
-                      ? "cursor-wait bg-blue-400 text-white"
-                      : "cursor-not-allowed bg-slate-100 text-slate-400"
+                className={`mt-3 w-full rounded-lg py-2.5 text-sm font-bold ${
+                  canSubmit ? "" : "cursor-not-allowed bg-slate-100 text-slate-400 shadow-none"
                 }`}
               >
-                {sending ? <Spinner size={15} /> : <IcSend size={15} />}
+                {!sending && <IcSend size={15} />}
                 {sending ? "Confirming…" : "Submit Response & Resume Agent"}
-              </button>
+              </OriginButton>
             </div>
           )}
 
           {/* Retry */}
           {a.state === "blocked" && (
-            <button
+            <OriginButton
+              variant="primary"
+              loading={retrying}
               onClick={retryNow}
-              disabled={retrying}
-              className={`mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] transition-all duration-300 ${
-                retrying ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
-              }`}
+              className="mt-4 w-full rounded-lg py-2.5 text-sm font-bold"
             >
-              {retrying ? <Spinner size={15} /> : <IcRestart size={15} />}
+              {!retrying && <IcRestart size={15} />}
               {retrying ? "Confirming…" : "Retry with PDF/A"}
-            </button>
+            </OriginButton>
           )}
 
           {/* Work plan */}
