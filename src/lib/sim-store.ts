@@ -35,11 +35,24 @@ export interface Agent {
 
 export interface FeedEvent {
   id: number;
-  kind: "step" | "finished" | "blocked" | "doc";
+  kind: "step" | "finished" | "blocked" | "doc" | "auto";
   funder: string;
   text: string;
   /** For "step" events — which of the WORK_STEPS the agent entered (1-based). */
   step?: number;
+}
+
+/** One traceable unblock — a decision (yours or the autopilot's) and what it freed. */
+export interface UnblockEntry {
+  id: string;
+  at: string; // ISO timestamp
+  by: "you" | "autopilot";
+  agentId?: number;
+  funder: string;
+  /** What the decision was — "Answered “Youth aged 12–18”". */
+  what: string;
+  /** What it unblocked — the work step or document that can proceed now. */
+  unblocked: string;
 }
 
 export type View = "strategy" | "agents";
@@ -51,12 +64,21 @@ interface GrantStore {
   selectedStrategy: string;
   workspaceId: string;
   sort: SortId;
-  demoBlocker: boolean;
+  /**
+   * Autopilot — when on, agents self-resolve routine blockers with the
+   * suggested answer instead of waiting for a human. Every auto-unblock
+   * lands in the unblock log, so you can always trace what happened.
+   */
+  autopilot: boolean;
   launched: boolean;
   tick: number;
   agents: Agent[];
   feed: FeedEvent[];
   docs: DocDef[];
+  /** Newest-first trace of everything that has been unblocked, and by whom. */
+  unblocks: UnblockEntry[];
+  /** The agent card that should flash — set when you follow a snackbar link. */
+  highlightAgentId: number | null;
   filter: CardFilter;
   mode: CardsMode;
   openAgentId: number | null;
@@ -66,12 +88,16 @@ interface GrantStore {
   launch: (id: string) => void;
   setWorkspace: (id: string) => void;
   setSort: (s: SortId) => void;
-  toggleBlocker: () => void;
+  setAutopilot: () => void;
   setFilter: (f: CardFilter) => void;
   setMode: (m: CardsMode) => void;
   openAgent: (id: number | null) => void;
   submitAnswer: (id: number, answer: string) => void;
   retry: (id: number) => void;
+  /** Record a completed, API-confirmed unblock in the traceable log. */
+  logUnblock: (e: Omit<UnblockEntry, "id" | "at">) => void;
+  /** Flash an agent card and let a snackbar link take you to it. */
+  pulseAgent: (id: number) => void;
   /** A file was chosen on disk and "uploaded" — staged until the human confirms. */
   stageDoc: (id: string, file: { name: string; size: number }) => void;
   /** The human confirmed the document — it is now verified for every agent. */
@@ -79,6 +105,10 @@ interface GrantStore {
 }
 
 let feedId = 0;
+let unblockSeq = 0;
+let pulseTimer: ReturnType<typeof setTimeout> | null = null;
+
+const nextUnblockId = () => `u${Date.now().toString(36)}-${(unblockSeq++).toString(36)}`;
 
 const stepFor = (progress: number) => {
   let s = 1;
@@ -122,12 +152,14 @@ export const useGrant = create<GrantStore>()(
       selectedStrategy: "anchor",
       workspaceId: WORKSPACES[0].id,
       sort: "priority",
-      demoBlocker: false,
+      autopilot: false,
       launched: false,
       tick: 0,
       agents: [],
       feed: [],
       docs: DOCS,
+      unblocks: [],
+      highlightAgentId: null,
       filter: "all",
       mode: "cards",
       openAgentId: null,
@@ -154,23 +186,70 @@ export const useGrant = create<GrantStore>()(
       setWorkspace: (workspaceId) => set({ workspaceId }),
       setSort: (sort) => set({ sort }),
 
-      toggleBlocker: () => {
-        const on = !get().demoBlocker;
-        set((s) => ({
-          demoBlocker: on,
-          feed: on
-            ? [
-                {
-                  id: ++feedId,
-                  kind: "blocked" as const,
-                  funder: "",
-                  text: "All agents paused: Gesamtfinanzierungsplan 2026 is missing",
-                },
-                ...s.feed,
-              ].slice(0, 8)
-            : // Unblock: drop the stale pause notice so the feed stays truthful
-              s.feed.filter((e) => e.kind !== "blocked"),
-        }));
+      setAutopilot: () => {
+        const on = !get().autopilot;
+        const s = get();
+        if (!on) {
+          set({ autopilot: false });
+          return;
+        }
+
+        // Switching on: everyone waiting gets self-resolved right away —
+        // with the suggested answer — and every unblock lands in the log.
+        const now = new Date().toISOString();
+        const entries: UnblockEntry[] = [];
+        const events: FeedEvent[] = [];
+        let resolved = 0;
+
+        const agents = s.agents.map((a) => {
+          if (!a.fired || (a.state !== "needs" && a.state !== "blocked")) return a;
+          resolved++;
+          const unblocked = WORK_STEPS[a.step - 1]?.name ?? "drafting";
+          if (a.state === "needs") {
+            const answer = QUESTIONS[a.question ?? 0].suggestions[0];
+            entries.push({
+              id: nextUnblockId(),
+              at: now,
+              by: "autopilot",
+              agentId: a.id,
+              funder: a.funder,
+              what: `Answered “${answer}”`,
+              unblocked,
+            });
+            return {
+              ...a,
+              state: "drafting" as AgentState,
+              answer,
+              progress: Math.max(a.progress, WORK_STEPS[a.step - 1]?.base ?? a.progress),
+            };
+          }
+          entries.push({
+            id: nextUnblockId(),
+            at: now,
+            by: "autopilot",
+            agentId: a.id,
+            funder: a.funder,
+            what: "Retried attachment as PDF/A",
+            unblocked,
+          });
+          return { ...a, state: "drafting" as AgentState };
+        });
+
+        if (resolved > 0) {
+          events.push({
+            id: ++feedId,
+            kind: "auto" as const,
+            funder: "",
+            text: `Autopilot resolved ${resolved} waiting agent${resolved === 1 ? "" : "s"}`,
+          });
+        }
+
+        set({
+          autopilot: true,
+          agents,
+          feed: [...events, ...s.feed].slice(0, 8),
+          unblocks: [...entries, ...s.unblocks].slice(0, 30),
+        });
       },
 
       setFilter: (filter) => set({ filter }),
@@ -233,6 +312,22 @@ export const useGrant = create<GrantStore>()(
         }));
       },
 
+      logUnblock: (e) =>
+        set((s) => ({
+          unblocks: [{ ...e, id: nextUnblockId(), at: new Date().toISOString() }, ...s.unblocks].slice(0, 30),
+        })),
+
+      pulseAgent: (id) => {
+        if (pulseTimer) clearTimeout(pulseTimer);
+        set({ highlightAgentId: id });
+        pulseTimer = setTimeout(() => {
+          pulseTimer = null;
+          if (useGrant.getState().highlightAgentId === id) {
+            useGrant.setState({ highlightAgentId: null });
+          }
+        }, 3200);
+      },
+
       verifyDoc: (id) => {
         const doc = get().docs.find((d) => d.id === id);
         if (!doc || doc.status === "verified") return;
@@ -257,8 +352,9 @@ export const useGrant = create<GrantStore>()(
     {
       name: "antragplus-grant-v1",
       // Only what a human decided is worth syncing across sessions — the
-      // simulation itself is ephemeral by design.
-      partialize: (s) => ({ docs: s.docs, workspaceId: s.workspaceId }),
+      // simulation itself is ephemeral by design, but the unblock trace and
+      // the documents survive a refresh.
+      partialize: (s) => ({ docs: s.docs, workspaceId: s.workspaceId, unblocks: s.unblocks }),
     }
   )
 );
@@ -272,12 +368,59 @@ export function startTicker() {
   tickerStarted = true;
   setInterval(() => {
     const s = useGrant.getState();
-    if (!s.launched || s.demoBlocker) return;
+    if (!s.launched) return;
     if (s.agents.every((a) => a.state === "complete")) return;
 
     const events: FeedEvent[] = [];
+    const autoUnblocks: UnblockEntry[] = [];
 
     const agents = s.agents.map((a) => {
+      // Autopilot: a waiting agent is resolved on the tick AFTER it fired,
+      // so the pause is visible for a beat before the agent moves on.
+      if (s.autopilot && a.fired && (a.state === "needs" || a.state === "blocked")) {
+        const unblocked = WORK_STEPS[a.step - 1]?.name ?? "drafting";
+        if (a.state === "needs") {
+          const answer = QUESTIONS[a.question ?? 0].suggestions[0];
+          events.push({
+            id: ++feedId,
+            kind: "auto",
+            funder: a.funder,
+            text: `answered “${answer}” — drafting again`,
+          });
+          autoUnblocks.push({
+            id: nextUnblockId(),
+            at: new Date().toISOString(),
+            by: "autopilot",
+            agentId: a.id,
+            funder: a.funder,
+            what: `Answered “${answer}”`,
+            unblocked,
+          });
+          return {
+            ...a,
+            state: "drafting" as AgentState,
+            answer,
+            progress: Math.max(a.progress, WORK_STEPS[a.step - 1]?.base ?? a.progress),
+          };
+        }
+        events.push({
+          id: ++feedId,
+          kind: "auto",
+          funder: a.funder,
+          text: "retried the upload as PDF/A — drafting again",
+        });
+        autoUnblocks.push({
+          id: nextUnblockId(),
+          at: new Date().toISOString(),
+          by: "autopilot",
+          agentId: a.id,
+          funder: a.funder,
+          what: "Retried attachment as PDF/A",
+          unblocked,
+        });
+        return { ...a, state: "drafting" as AgentState };
+      }
+
       if (a.state !== "drafting") return a;
       let progress = Math.min(100, a.progress + a.speed);
       const scripted = a.scripted;
@@ -309,7 +452,14 @@ export function startTicker() {
       return { ...a, progress, step };
     });
 
-    useGrant.setState({ agents, tick: s.tick + 1, feed: [...events.reverse(), ...s.feed].slice(0, 8) });
+    useGrant.setState({
+      agents,
+      tick: s.tick + 1,
+      feed: [...events.reverse(), ...s.feed].slice(0, 8),
+      ...(autoUnblocks.length
+        ? { unblocks: [...autoUnblocks, ...s.unblocks].slice(0, 30) }
+        : {}),
+    });
   }, 1600);
 }
 

@@ -4,8 +4,9 @@ import { useGrant, countsOf } from "@/lib/sim-store";
 import { WORKSPACES, workspaceSubtitle } from "@/lib/grant-data";
 import { LogoFull, LogoMark } from "./logo";
 import { Dropdown, DropdownChevron, DropdownItem, DropdownLabel } from "./dropdown";
-import { IcDangerTriangle, IcLayers } from "@/components/icons/solar";
+import { IcLayers, IcRocket } from "@/components/icons/solar";
 import { AgentBuddyInline } from "./agent-buddy";
+import { snack } from "./snackbar";
 import { cn } from "@/lib/utils";
 
 function Counter({ value, label, accent }: { value: number; label: string; accent?: "amber" | "blue" }) {
@@ -140,37 +141,67 @@ function HeaderCounters({ className }: { className?: string }) {
   );
 }
 
-/* ── Demo blocker switch (shared) ────────────────────────────────────────── */
-function DemoBlocker({ className }: { className?: string }) {
-  const { demoBlocker, toggleBlocker } = useGrant();
+/* ── Autopilot switch (shared) ──────────────────────────────────────────────
+   The human-in-the-loop control. Off (default): agents pause and ask you
+   at every decision — you confirm, they continue. On: agents self-resolve
+   routine blockers with the suggested answer and keep drafting; every
+   unblock they make is traced in the unblock log, so nothing happens
+   silently. That is the feature's real value: it turns waiting time into
+   progress without ever giving up the audit trail. */
+function AutopilotSwitch({ className }: { className?: string }) {
+  const { autopilot, setAutopilot, agents } = useGrant();
+
+  const toggle = () => {
+    const waiting = agents.filter((a) => a.state === "needs" || a.state === "blocked").length;
+    setAutopilot();
+    if (!autopilot) {
+      snack({
+        tone: "agent",
+        title: "Autopilot on",
+        description:
+          waiting > 0
+            ? `Self-resolved ${waiting} waiting agent${waiting === 1 ? "" : "s"} — every unblock is logged for you.`
+            : "Agents now self-resolve routine blockers. Every unblock is logged for you.",
+        actionLabel: "View agents",
+        onAction: () => useGrant.getState().setView("agents"),
+      });
+    } else {
+      snack({
+        tone: "success",
+        title: "Autopilot off",
+        description: "Agents will pause and ask you before they continue.",
+      });
+    }
+  };
 
   return (
     <button
       role="switch"
-      aria-checked={demoBlocker}
-      aria-label="Demo blocker"
-      onClick={toggleBlocker}
+      aria-checked={autopilot}
+      aria-label="Autopilot"
+      title="Autopilot — agents self-resolve routine blockers; everything they unblock is logged for you"
+      onClick={toggle}
       className={cn(
-        "hidden shrink-0 cursor-pointer items-center gap-2 rounded-full border border-dashed py-1.5 pr-1.5 pl-3 text-xs font-semibold whitespace-nowrap transition-all duration-300 sm:flex",
-        demoBlocker
-          ? "border-rose-300 bg-rose-50 text-rose-600"
+        "hidden shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-3 text-xs font-semibold whitespace-nowrap transition-all duration-300 sm:flex",
+        autopilot
+          ? "border-blue-300 bg-blue-50 text-blue-700"
           : "border-slate-300 bg-white text-slate-600 hover:border-slate-400",
         className
       )}
     >
-      <IcDangerTriangle
+      <IcRocket
         size={14}
-        className={`transition-colors duration-300 ${demoBlocker ? "text-rose-500" : "text-slate-400"}`}
+        className={`transition-colors duration-300 ${autopilot ? "text-blue-600" : "text-slate-400"}`}
       />
-      <span className="hidden xl:inline">Demo blocker</span>
+      <span className="hidden xl:inline">Autopilot</span>
       <span
         className={`relative inline-block h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${
-          demoBlocker ? "bg-rose-500" : "bg-slate-200"
+          autopilot ? "bg-blue-600" : "bg-slate-200"
         }`}
       >
         <span
           className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            demoBlocker ? "translate-x-4" : ""
+            autopilot ? "translate-x-4" : ""
           }`}
         />
       </span>
@@ -210,7 +241,7 @@ export function AppHeader({ booted }: { booted: boolean }) {
           <WorkspaceMenu className="hidden min-w-0 md:block" />
           <div className="min-w-4 flex-1" />
           <HeaderCounters />
-          <DemoBlocker className="lg:hidden" />
+          <AutopilotSwitch className="lg:hidden" />
         </div>
 
         {/* Row 2 — the tab bar, strictly beneath the header */}
@@ -230,7 +261,7 @@ export function AppHeader({ booted }: { booted: boolean }) {
         </div>
         <div className="flex min-w-0 items-center justify-end gap-6">
           <HeaderCounters />
-          <DemoBlocker />
+          <AutopilotSwitch />
         </div>
       </div>
     </header>

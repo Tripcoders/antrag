@@ -1,32 +1,46 @@
 "use client";
 
-import { IcBranching, IcMagnet, IcBuildings, IcRoute, IcCrown, IcShieldCheck, IcFolderOpen, IcAltArrowRight } from "@/components/icons/solar";
+import {
+  IcShieldCheck,
+  IcFolderOpen,
+  IcAltArrowRight,
+} from "@/components/icons/solar";
+import {
+  IcBranchingDuotone,
+  IcMagnetDuotone,
+  IcBuildingsDuotone,
+  IcRouteDuotone,
+} from "@/components/icons/duotone";
 import { STRATEGIES, PROJECT_NAME, TOTAL_BUDGET, formatEur, type Strategy } from "@/lib/grant-data";
 import { useGrant } from "@/lib/sim-store";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
-import { LiveRates } from "./live-rates";
 
-const META: Record<string, { icon: typeof IcBranching; tile: string; bar: string; num: string }> = {
+/*
+ * Dual-tone icon tiles: a soft filled body sits under the bold outline, and
+ * the tinted tile behind it lets both tones read clearly. One hue per card,
+ * driven entirely by currentColor so tile + icon always match.
+ */
+const META: Record<string, { icon: typeof IcBranchingDuotone; tile: string; bar: string; num: string }> = {
   split: {
-    icon: IcBranching,
+    icon: IcBranchingDuotone,
     tile: "bg-cyan-50 text-cyan-600 ring-cyan-100",
     bar: "from-cyan-500 to-cyan-400",
     num: "text-cyan-700",
   },
   anchor: {
-    icon: IcMagnet,
+    icon: IcMagnetDuotone,
     tile: "bg-blue-50 text-blue-600 ring-blue-100",
     bar: "from-blue-600 to-blue-400",
     num: "text-blue-700",
   },
   single: {
-    icon: IcBuildings,
-    tile: "bg-slate-100 text-slate-700 ring-slate-200/80",
+    icon: IcBuildingsDuotone,
+    tile: "bg-slate-100 text-slate-600 ring-slate-200/80",
     bar: "from-slate-700 to-slate-500",
     num: "text-slate-800",
   },
   sequential: {
-    icon: IcRoute,
+    icon: IcRouteDuotone,
     tile: "bg-teal-50 text-teal-600 ring-teal-100",
     bar: "from-teal-600 to-teal-400",
     num: "text-teal-700",
@@ -59,21 +73,15 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
       {/* Headline row: icon tile, title, share */}
       <div className="flex items-start gap-4 sm:gap-5">
         <div
-          className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl ring-1 sm:h-14 sm:w-14 ${meta.tile}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 sm:h-11 sm:w-11 ${meta.tile}`}
         >
-          <Icon size={26} className="sm:!h-[27px] sm:!w-[27px]" />
+          <Icon size={21} className="sm:!h-[23px] sm:!w-[23px]" />
         </div>
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <h2 className="text-[20px] leading-7 font-bold tracking-tight text-slate-900 sm:text-[22px]">
               {s.title}
             </h2>
-            {s.bestFit && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 ring-1 ring-blue-100">
-                <IcCrown size={13} />
-                Best fit
-              </span>
-            )}
           </div>
           <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">{s.description}</p>
         </div>
@@ -155,7 +163,7 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
         }`}
       >
         <AgentBuddyInline size={18} />
-        Launch 40 agents
+        Launch agents
         <IcAltArrowRight
           size={15}
           className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-1 ${
@@ -186,13 +194,9 @@ export function StrategyView() {
             ?
           </h1>
           <p className="mt-5 max-w-[600px] text-[15px] leading-relaxed text-slate-500">
-            Four ways to cover the project budget. Choose one and 40 writing agents draft every
+            Four ways to cover the project budget. Choose one and the writing agents draft every
             application in parallel. You only step in when they need you.
           </p>
-          {/* Real ECB reference rates, pulled live through our own API */}
-          <div className="animate-fade-in">
-            <LiveRates />
-          </div>
         </div>
         <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]">
           <AgentBuddy size={44} mood="happy" seed={11} />

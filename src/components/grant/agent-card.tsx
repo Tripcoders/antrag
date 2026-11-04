@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { IcDangerTriangle, IcDangerCircle, IcCheck, IcPaperclip, IcAltArrowRight } from "@/components/icons/solar";
 import { Agent, useGrant } from "@/lib/sim-store";
 import { formatEur, QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS } from "@/lib/grant-data";
+import { requestUnblock } from "@/lib/unblock";
+import { snack } from "./snackbar";
 import { AgentBuddy, type BuddyMood } from "./agent-buddy";
 
 export const stateDot: Record<string, string> = {
@@ -117,6 +120,15 @@ export function AgentPanelBody({ a }: { a: Agent }) {
 }
 
 export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => void }) {
+  const [retrying, setRetrying] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
+  const hot = useGrant((s) => s.highlightAgentId) === a.id;
+
+  // A snackbar link landed here: glide the card into view, then pulse.
+  useEffect(() => {
+    if (hot) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [hot]);
+
   const action =
     a.state === "needs"
       ? { label: "Answer", cls: "text-amber-600" }
@@ -124,8 +136,44 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
         ? { label: "Retry", cls: "text-rose-600" }
         : { label: "Open", cls: "text-blue-600" };
 
+  const doRetry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      const data = await requestUnblock({ action: "retry", agentId: a.id, step: a.step });
+      useGrant.getState().retry(a.id);
+      useGrant.getState().logUnblock({
+        by: "you",
+        agentId: a.id,
+        funder: a.funder,
+        what: "Retried attachment as PDF/A",
+        unblocked: data.agent?.stepName ?? WORK_STEPS[a.step - 1]?.name ?? "drafting",
+      });
+      useGrant.getState().pulseAgent(a.id);
+      snack({
+        tone: "agent",
+        title: "Confirmed — agent unblocked",
+        description: `${a.funder} · retried the upload — now ${data.agent?.stepName ?? "drafting again"}.`,
+        actionLabel: "View agent",
+        onAction: () => {
+          useGrant.getState().setView("agents");
+          useGrant.getState().pulseAgent(a.id);
+        },
+      });
+    } catch {
+      snack({
+        tone: "error",
+        title: "Could not retry",
+        description: "The action was not completed — please try again.",
+      });
+    } finally {
+      setRetrying(false);
+    }
+  };
+
   return (
     <article
+      ref={cardRef}
       onClick={() => onOpen(a.id)}
       className={`relative cursor-pointer rounded-2xl border bg-white p-5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-18px_rgba(15,23,42,0.18)] ${
         a.state === "needs"
@@ -133,7 +181,7 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
           : a.state === "drafting"
             ? "working-ring border-blue-200/70"
             : "border-slate-200"
-      }`}
+      } ${hot ? "agent-pulse" : ""}`}
     >
       <div className="flex items-center gap-3">
         <div className="relative shrink-0">
@@ -175,14 +223,14 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
           onClick={(e) => {
             e.stopPropagation();
             if (a.state === "blocked") {
-              useGrant.getState().retry(a.id);
+              doRetry();
             } else {
               onOpen(a.id);
             }
           }}
           className={`group/act flex cursor-pointer items-center gap-0.5 text-xs font-bold ${action.cls}`}
         >
-          {action.label}
+          {retrying && a.state === "blocked" ? "Retrying…" : action.label}
           <IcAltArrowRight size={13} className="transition-transform duration-300 group-hover/act:translate-x-0.5" />
         </button>
       </div>

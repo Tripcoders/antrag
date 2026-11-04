@@ -8,20 +8,24 @@ import {
   IcDocumentText,
   IcFileCheck,
   IcAltArrowRight,
+  IcRadar,
 } from "@/components/icons/solar";
-import { useGrant, Agent } from "@/lib/sim-store";
+import { useGrant, Agent, type UnblockEntry } from "@/lib/sim-store";
 import { QUESTIONS, formatSize } from "@/lib/grant-data";
 import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
 import { DocActions } from "./doc-actions";
 
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
 /**
- * The scroll-aware sticky pattern for the sidebar:
- *  · If the card fits in the visible scroll area, it pins gently below the
- *    top edge — the whole card is always in sight.
- *  · If the card is taller than the viewport, it first scrolls with the
- *    page (so you can read the top), and once you scroll past it, its
- *    BOTTOM pins into view — nothing is ever out of reach.
+ * The sticky pattern for the sidebar — nothing ever gets cut off:
+ *  · The card pins a whisper below the header as soon as its top reaches
+ *    that line, so the "Needs from you" heading is always in sight.
+ *  · When the card is taller than the visible area it scrolls INTERNALLY
+ *    (thin, quiet scrollbar) — every entry stays reachable without the
+ *    card ever drifting away or clipping at the bottom edge.
  */
 function useStickyWithinViewport() {
   const ref = useRef<HTMLElement>(null);
@@ -32,18 +36,16 @@ function useStickyWithinViewport() {
     const scroller = el.closest("main");
     if (!scroller) return;
 
-    const MARGIN = 24;
+    const MARGIN = 20;
     const update = () => {
-      const height = el.offsetHeight;
       const visible = scroller.clientHeight;
-      // Fits? Pin at the top margin. Taller? Pin so the bottom stays reachable.
-      const top = height + MARGIN * 2 <= visible ? MARGIN : visible - height - MARGIN;
-      el.style.top = `${top}px`;
+      el.style.top = `${MARGIN}px`;
+      el.style.maxHeight = `${Math.max(260, visible - MARGIN * 2)}px`;
     };
 
     update();
     const ro = new ResizeObserver(update);
-    ro.observe(el);
+    ro.observe(scroller);
     window.addEventListener("resize", update);
     return () => {
       ro.disconnect();
@@ -66,7 +68,7 @@ function MiniAvatar({ a }: { a: Agent }) {
 }
 
 export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => void }) {
-  const { agents, docs } = useGrant();
+  const { agents, docs, unblocks } = useGrant();
   const asideRef = useStickyWithinViewport();
   const needsAgents = agents.filter((a) => a.state === "needs");
   const pendingDocs = docs.filter((d) => d.status !== "verified");
@@ -79,7 +81,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
   return (
     <aside
       ref={asideRef}
-      className="sticky self-start rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+      className="sidebar-scroll sticky self-start overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-slate-900">Needs from you</h2>
@@ -188,6 +190,52 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="my-6 border-t border-slate-100" />
+
+      {/* Unblock log — a traceable overview of everything that was freed */}
+      <div>
+        <div className="flex items-center gap-2">
+          <IcRadar size={15} className="text-slate-400" />
+          <span className="text-sm font-bold text-slate-900">Unblock log</span>
+          <span className="text-sm text-slate-400">{unblocks.length}</span>
+        </div>
+
+        {unblocks.length === 0 ? (
+          <p className="mt-3 text-[13px] leading-snug text-slate-500">
+            Nothing unblocked yet. Answer a question or confirm a document — every unblock lands
+            here so you can trace it.
+          </p>
+        ) : (
+          <ul className="mt-3.5 space-y-3">
+            {unblocks.slice(0, 6).map((u: UnblockEntry) => (
+              <li key={u.id} className="flex items-start gap-2.5">
+                <span
+                  className={`mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    u.by === "you" ? "bg-blue-50 text-blue-700" : "bg-emerald-50 text-emerald-700"
+                  }`}
+                >
+                  {u.by === "you" ? "You" : "Auto"}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12.5px] font-bold text-slate-900">
+                    {u.funder}
+                  </span>
+                  <span className="block text-xs leading-snug text-slate-500">
+                    {u.what} → <span className="font-medium text-slate-600">{u.unblocked}</span>
+                  </span>
+                </span>
+                <span className="shrink-0 pt-0.5 text-[10.5px] tabular-nums text-slate-300">
+                  {timeOf(u.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {unblocks.length > 6 && (
+          <p className="mt-3 text-xs text-slate-400">+{unblocks.length - 6} earlier entries</p>
+        )}
       </div>
     </aside>
   );

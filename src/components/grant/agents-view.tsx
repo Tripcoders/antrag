@@ -18,6 +18,7 @@ import {
   IcDocumentText,
   IcFilePen,
   IcFileCheck,
+  IcRocket,
 } from "@/components/icons/solar";
 import { useGrant, countsOf, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur, SORTS } from "@/lib/grant-data";
@@ -57,7 +58,7 @@ const SORT_ICONS = {
 } as const;
 
 function StatsCard() {
-  const { agents, demoBlocker } = useGrant();
+  const { agents, autopilot } = useGrant();
   const c = countsOf(agents);
   const writing = c.drafting;
   const ready = c.complete;
@@ -70,17 +71,17 @@ function StatsCard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-700">
-            {demoBlocker ? (
-              <span className="h-2 w-2 rounded-full bg-rose-500 transition-colors duration-500" />
-            ) : c.needs > 0 ? (
+            {c.needs > 0 ? (
               <AgentBuddyInline size={17} />
+            ) : autopilot ? (
+              <IcRocket size={15} className="text-blue-600" />
             ) : (
               <span className="h-2 w-2 rounded-full bg-teal-500 transition-colors duration-500" />
             )}
-            {demoBlocker
-              ? "All agents paused"
-              : c.needs > 0
-                ? `${c.needs} agent${c.needs === 1 ? " is" : "s are"} waiting for you`
+            {c.needs > 0
+              ? `${c.needs} agent${c.needs === 1 ? " is" : "s are"} waiting for you`
+              : autopilot
+                ? `Autopilot on · ${writing} agent${writing === 1 ? "" : "s"} writing now`
                 : `${writing} agent${writing === 1 ? "" : "s"} writing now`}
           </div>
           <h2 className="mt-2 text-[26px] font-bold tracking-tight text-slate-900 sm:text-[30px]">
@@ -167,7 +168,9 @@ function FeedCard() {
                         ? "bg-emerald-50 text-emerald-600"
                         : e.kind === "doc"
                           ? "bg-teal-50 text-teal-600"
-                          : "bg-blue-50 text-blue-600"
+                          : e.kind === "auto"
+                            ? "bg-blue-50 text-blue-600"
+                            : "bg-blue-50 text-blue-600"
                   }`}
                 >
                   {e.kind === "blocked" ? (
@@ -176,6 +179,8 @@ function FeedCard() {
                     <IcCheck size={16} />
                   ) : e.kind === "doc" ? (
                     <IcFileCheck size={15} />
+                  ) : e.kind === "auto" ? (
+                    <IcRocket size={15} />
                   ) : StepIcon ? (
                     <StepIcon size={15} />
                   ) : (
@@ -188,6 +193,11 @@ function FeedCard() {
                   ) : e.kind === "doc" ? (
                     <span>
                       <span className="font-semibold text-teal-700">{e.text}</span>
+                    </span>
+                  ) : e.kind === "auto" ? (
+                    <span>
+                      {e.funder && <span className="font-bold text-slate-900">{e.funder} </span>}
+                      <span className="font-medium text-blue-800/80">{e.text}</span>
                     </span>
                   ) : e.kind === "finished" ? (
                     <span>
@@ -374,6 +384,7 @@ function statusChipMatrix(a: Agent) {
 }
 
 function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => void }) {
+  const highlightAgentId = useGrant((s) => s.highlightAgentId);
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="overflow-x-auto">
@@ -391,13 +402,14 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
           <tbody>
             {rows.map((a) => {
               const st = statusTextMatrix(a);
+              const hot = highlightAgentId === a.id;
               return (
                 <tr
                   key={a.id}
                   onClick={() => onOpen(a.id)}
                   className={`cursor-pointer border-b border-slate-50 transition-colors duration-200 last:border-0 hover:bg-slate-50/80 ${
                     a.state === "needs" ? "bg-amber-50/50" : ""
-                  }`}
+                  } ${hot ? "agent-pulse-row" : ""}`}
                 >
                   <td className="px-6 py-3.5">
                     <div className="flex items-center gap-3">

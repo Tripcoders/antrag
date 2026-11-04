@@ -5,13 +5,15 @@ import { createPortal } from "react-dom";
 import { IcCloseCircle, IcSend, IcQuote, IcCheck, IcRestart, IcQuestion, IcDocumentText, IcFileCheck } from "@/components/icons/solar";
 import { useGrant, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS, formatEur } from "@/lib/grant-data";
+import { requestUnblock } from "@/lib/unblock";
 import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
 import { DocActions } from "./doc-actions";
 import { FunderIntel } from "./funder-intel";
+import { snack } from "./snackbar";
 
 export function AgentDrawer() {
-  const { agents, openAgentId, openAgent, docs, submitAnswer } = useGrant();
+  const { agents, openAgentId, openAgent, docs, submitAnswer, retry, logUnblock, pulseAgent, setView } = useGrant();
   const live = agents.find((x) => x.id === openAgentId) ?? null;
 
   // Keep the last agent rendered while the drawer slides out.
@@ -38,6 +40,8 @@ export function AgentDrawer() {
 
   const [freeText, setFreeText] = useState("");
   const [choice, setChoice] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   // Reset the answer form whenever a different agent opens
   // (render-time adjustment, per React docs).
@@ -56,10 +60,87 @@ export function AgentDrawer() {
 
   const close = () => openAgent(null);
 
-  const submit = () => {
-    if (!canSubmit) return;
-    submitAnswer(a.id, choice ?? freeText.trim());
-    close();
+  /*
+   * Confirm → API → unblock. The answer first goes to /api/unblock; only
+   * when the server confirms does the agent resume. The snackbar then
+   * reports what was unblocked and links straight to the working agent.
+   */
+  const submit = async () => {
+    if (!canSubmit || sending) return;
+    const answer = choice ?? freeText.trim();
+    setSending(true);
+    try {
+      const data = await requestUnblock({
+        action: "answer",
+        agentId: a.id,
+        answer,
+        step: a.step,
+      });
+      submitAnswer(a.id, answer);
+      logUnblock({
+        by: "you",
+        agentId: a.id,
+        funder: a.funder,
+        what: `Answered “${answer}”`,
+        unblocked: data.agent?.stepName ?? WORK_STEPS[a.step - 1]?.name ?? "drafting",
+      });
+      pulseAgent(a.id);
+      close();
+      snack({
+        tone: "agent",
+        title: "Confirmed — agent unblocked",
+        description: `${a.funder} · resumed at “${data.agent?.stepName ?? "drafting"}”.`,
+        actionLabel: "View agent",
+        onAction: () => {
+          setView("agents");
+          pulseAgent(a.id);
+        },
+      });
+    } catch {
+      snack({
+        tone: "error",
+        title: "Could not confirm",
+        description: "The agent is still waiting — please try again.",
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const retryNow = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      const data = await requestUnblock({ action: "retry", agentId: a.id, step: a.step });
+      retry(a.id);
+      logUnblock({
+        by: "you",
+        agentId: a.id,
+        funder: a.funder,
+        what: "Retried attachment as PDF/A",
+        unblocked: data.agent?.stepName ?? WORK_STEPS[a.step - 1]?.name ?? "drafting",
+      });
+      pulseAgent(a.id);
+      close();
+      snack({
+        tone: "agent",
+        title: "Confirmed — agent unblocked",
+        description: `${a.funder} · retried the upload — now ${data.agent?.stepName ?? "drafting again"}.`,
+        actionLabel: "View agent",
+        onAction: () => {
+          setView("agents");
+          pulseAgent(a.id);
+        },
+      });
+    } catch {
+      snack({
+        tone: "error",
+        title: "Could not retry",
+        description: "The action was not completed — please try again.",
+      });
+    } finally {
+      setRetrying(false);
+    }
   };
 
   const docIds = ["satzung", "finanzplan"];
@@ -176,15 +257,17 @@ export function AgentDrawer() {
               />
               <button
                 onClick={submit}
-                disabled={!canSubmit}
+                disabled={!canSubmit || sending}
                 className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold transition-all duration-300 ${
-                  canSubmit
+                  canSubmit && !sending
                     ? "cursor-pointer bg-blue-600 text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] hover:bg-blue-700"
-                    : "cursor-not-allowed bg-slate-100 text-slate-400"
+                    : canSubmit && sending
+                      ? "cursor-wait bg-blue-400 text-white"
+                      : "cursor-not-allowed bg-slate-100 text-slate-400"
                 }`}
               >
-                <IcSend size={15} />
-                Submit Response &amp; Resume Agent
+                <IcSend size={15} className={sending ? "animate-pulse" : ""} />
+                {sending ? "Confirming…" : "Submit Response & Resume Agent"}
               </button>
             </div>
           )}
@@ -192,14 +275,14 @@ export function AgentDrawer() {
           {/* Retry */}
           {a.state === "blocked" && (
             <button
-              onClick={() => {
-                useGrant.getState().retry(a.id);
-                close();
-              }}
-              className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] transition-all duration-300 hover:bg-blue-700"
+              onClick={retryNow}
+              disabled={retrying}
+              className={`mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.6)] transition-all duration-300 ${
+                retrying ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
+              }`}
             >
-              <IcRestart size={15} />
-              Retry with PDF/A
+              <IcRestart size={15} className={retrying ? "animate-pulse" : ""} />
+              {retrying ? "Confirming…" : "Retry with PDF/A"}
             </button>
           )}
 

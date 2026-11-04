@@ -3,9 +3,9 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "antragplus — Fund 500.000 € with 40 writing agents",
+  title: "antragplus — Grant Orchestrator",
   description:
-    "Grant orchestration demo: choose a funding strategy and watch 40 writing agents draft every application in parallel. You only step in when they need you.",
+    "Grant orchestration demo: choose a funding strategy and watch the writing agents draft every application in parallel. You only step in when they need you.",
 };
 
 export const viewport: Viewport = {

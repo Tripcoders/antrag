@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/grant/header";
 import { StrategyView } from "@/components/grant/strategy-view";
 import { AgentsView } from "@/components/grant/agents-view";
 import { Preloader } from "@/components/grant/preloader";
+import { SnackbarHost } from "@/components/grant/snackbar";
 import { useGrant } from "@/lib/sim-store";
 
 export default function Home() {
@@ -13,7 +14,11 @@ export default function Home() {
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 });
+    // When a snackbar link jumps to a highlighted agent, the card glides
+    // itself into view — a top-reset here would fight that scroll.
+    if (!useGrant.getState().highlightAgentId) {
+      mainRef.current?.scrollTo({ top: 0 });
+    }
   }, [view]);
 
   return (
@@ -28,6 +33,8 @@ export default function Home() {
           {booted ? view === "strategy" ? <StrategyView /> : <AgentsView /> : null}
         </div>
       </main>
+
+      <SnackbarHost />
     </div>
   );
 }

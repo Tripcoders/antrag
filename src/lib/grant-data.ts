@@ -75,7 +75,6 @@ export interface Strategy {
   percent: number;
   covered: number;
   gap: number;
-  bestFit?: boolean;
   funders: StrategyFunder[];
 }
 
@@ -103,7 +102,6 @@ export const STRATEGIES: Strategy[] = [
     percent: 100,
     covered: 500000,
     gap: 0,
-    bestFit: true,
     funders: [
       { name: "EU ESF Plus", program: "Bildung & Beschäftigung", amount: 350000, anchor: true },
       { name: "Aktion Mensch", program: "Impulsförderung", amount: 100000 },

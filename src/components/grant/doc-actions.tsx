@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { IcCloudUpload, IcDocumentText, IcFileCheck, IcRestart } from "@/components/icons/solar";
 import { useGrant } from "@/lib/sim-store";
 import { type DocDef, formatSize } from "@/lib/grant-data";
+import { requestUnblock } from "@/lib/unblock";
+import { snack } from "./snackbar";
 
 /**
  * DocActions — the real upload & confirm flow for one project document.
@@ -20,11 +22,12 @@ import { type DocDef, formatSize } from "@/lib/grant-data";
  * refresh never loses what was uploaded.
  */
 export function DocActions({ doc }: { doc: DocDef }) {
-  const { stageDoc, verifyDoc } = useGrant();
+  const { stageDoc, verifyDoc, setView } = useGrant();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [fill, setFill] = useState(false);
   const [uploadingName, setUploadingName] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   // The progress bar animates 0 → 100% via a transition once mounted.
   useEffect(() => {
@@ -34,6 +37,35 @@ export function DocActions({ doc }: { doc: DocDef }) {
   }, [busy]);
 
   const pick = () => inputRef.current?.click();
+
+  /*
+   * Confirm → API → unblock. Verifying a document is a real round trip:
+   * only when /api/unblock confirms does every agent get access, and the
+   * snackbar reports it with a link into the agents view.
+   */
+  const confirmDoc = async () => {
+    if (confirming) return;
+    setConfirming(true);
+    try {
+      const data = await requestUnblock({ action: "verify-doc", docId: doc.id });
+      verifyDoc(doc.id);
+      snack({
+        tone: "success",
+        title: "Document verified",
+        description: `${data.doc?.name ?? doc.name} — unlocked for all running agents.`,
+        actionLabel: "View agents",
+        onAction: () => setView("agents"),
+      });
+    } catch {
+      snack({
+        tone: "error",
+        title: "Could not confirm",
+        description: "The document is still unverified — please try again.",
+      });
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -47,6 +79,11 @@ export function DocActions({ doc }: { doc: DocDef }) {
       stageDoc(doc.id, { name, size });
       setBusy(false);
       setFill(false);
+      snack({
+        tone: "success",
+        title: "File staged",
+        description: `${name} — confirm & verify to unblock the agents.`,
+      });
     }, 1000);
     e.target.value = "";
   };
@@ -87,11 +124,14 @@ export function DocActions({ doc }: { doc: DocDef }) {
           </div>
           <div className="mt-3 flex gap-2">
             <button
-              onClick={() => verifyDoc(doc.id)}
-              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[13px] font-bold text-white shadow-[0_4px_12px_-6px_rgba(37,99,235,0.6)] transition-colors duration-300 hover:bg-blue-700"
+              onClick={confirmDoc}
+              disabled={confirming}
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-bold text-white shadow-[0_4px_12px_-6px_rgba(37,99,235,0.6)] transition-colors duration-300 ${
+                confirming ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
+              }`}
             >
-              <IcFileCheck size={14} />
-              Confirm &amp; verify
+              <IcFileCheck size={14} className={confirming ? "animate-pulse" : ""} />
+              {confirming ? "Confirming…" : "Confirm & verify"}
             </button>
             <button
               onClick={pick}
@@ -117,10 +157,13 @@ export function DocActions({ doc }: { doc: DocDef }) {
       {!busy && !file && doc.status === "confirm" && (
         <div className="mt-3 flex gap-2">
           <button
-            onClick={() => verifyDoc(doc.id)}
-            className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors duration-300 hover:bg-blue-700"
+            onClick={confirmDoc}
+            disabled={confirming}
+            className={`inline-flex cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors duration-300 ${
+              confirming ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
+            }`}
           >
-            Confirm
+            {confirming ? "Confirming…" : "Confirm"}
           </button>
           <button
             onClick={pick}
