@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LogoMark, LogoWordmark } from "./logo";
 
 /**
- * Boot screen. A small, horizontal official lockup fades in and rises up;
- * the icon FILLS IN bottom-up like liquid while the wordmark settles
- * beside it. No gradients, no spinner — quiet and deliberate.
+ * Boot screen. Just a spinner — one quiet ring in the primary colour,
+ * nothing else. It fades in immediately and the whole sheet whispers
+ * away when the app is ready.
  */
 export function Preloader({ onDone }: { onDone: () => void }) {
   const [leaving, setLeaving] = useState(false);
@@ -34,20 +33,8 @@ export function Preloader({ onDone }: { onDone: () => void }) {
         leaving ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      {/* Horizontal official lockup — icon left, wordmark right */}
-      <div className="pre-rise relative flex items-center gap-[14px]">
-        {/* The icon: a ghost copy underneath, the full mark fills in above it */}
-        <div className="relative h-11 w-11 shrink-0">
-          <LogoMark className="absolute inset-0 h-full w-full opacity-[0.14]" />
-          <div className="pre-fill absolute inset-0">
-            <LogoMark className="h-full w-full" />
-          </div>
-        </div>
-
-        <div className="pre-word">
-          <LogoWordmark className="h-[33px] w-auto" />
-        </div>
-      </div>
+      {/* The spinner — primary colour, a single calm revolution */}
+      <span className="pre-rise inline-block h-9 w-9 animate-spin rounded-full border-[3px] border-blue-600/15 border-t-blue-600" />
     </div>
   );
 }

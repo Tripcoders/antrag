@@ -221,7 +221,7 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
               onOpen(a.id);
             }
           }}
-          className={`group/act flex cursor-pointer items-center gap-1 text-xs font-bold ${action.cls}`}
+          className={`group/act flex cursor-pointer items-center gap-1 text-sm font-bold ${action.cls}`}
         >
           {retrying && a.state === "blocked" ? (
             <Spinner size={12} />

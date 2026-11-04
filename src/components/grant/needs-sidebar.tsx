@@ -140,7 +140,7 @@ export function NeedsSidebar({ onOpenAgent }: { onOpenAgent: (id: number) => voi
                 >
                   <MiniAvatar a={a} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-bold text-slate-900">
+                    <span className="block truncate text-[15px] font-bold text-slate-900">
                       {a.funder}
                     </span>
                     <span className="mt-0.5 flex items-center gap-1 text-[11px] whitespace-nowrap text-slate-400">

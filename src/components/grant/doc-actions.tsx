@@ -129,7 +129,7 @@ export function DocActions({ doc }: { doc: DocDef }) {
               variant="primary"
               loading={confirming}
               onClick={confirmDoc}
-              className="flex-1 rounded-lg px-3 py-2 text-[13px] font-bold"
+              className="flex-1 rounded-lg px-3 py-2 text-[15px] font-bold"
             >
               {!confirming && <IcFileCheck size={14} className="opacity-90" />}
               {confirming ? "Confirming…" : "Confirm & verify"}
@@ -137,7 +137,7 @@ export function DocActions({ doc }: { doc: DocDef }) {
             <OriginButton
               variant="outline"
               onClick={pick}
-              className="rounded-lg px-3 py-2 text-[13px] font-semibold"
+              className="rounded-lg px-3 py-2 text-[15px] font-semibold"
             >
               <IcRestart size={13} className="opacity-50" />
               Replace
@@ -150,7 +150,7 @@ export function DocActions({ doc }: { doc: DocDef }) {
         <OriginButton
           variant="outline"
           onClick={pick}
-          className="mt-3 w-full rounded-lg py-2 text-sm font-semibold"
+          className="mt-3 w-full rounded-lg py-2 text-base font-semibold"
         >
           <IcCloudUpload size={15} className="opacity-70" />
           Upload file
@@ -163,14 +163,14 @@ export function DocActions({ doc }: { doc: DocDef }) {
             variant="primary"
             loading={confirming}
             onClick={confirmDoc}
-            className="rounded-lg px-4 py-2 text-sm font-semibold"
+            className="rounded-lg px-4 py-2 text-base font-semibold"
           >
             {confirming ? "Confirming…" : "Confirm"}
           </OriginButton>
           <OriginButton
             variant="outline"
             onClick={pick}
-            className="rounded-lg px-3.5 py-2 text-sm font-semibold"
+            className="rounded-lg px-3.5 py-2 text-base font-semibold"
           >
             Upload newer
           </OriginButton>

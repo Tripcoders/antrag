@@ -104,7 +104,7 @@ export function SnackbarHost() {
                   s.onAction?.();
                   dismiss(s.id);
                 }}
-                className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors duration-300 hover:bg-blue-100"
+                className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-sm font-bold text-blue-700 transition-colors duration-300 hover:bg-blue-100"
               >
                 {s.actionLabel}
                 <span aria-hidden>→</span>

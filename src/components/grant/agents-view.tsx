@@ -253,7 +253,7 @@ function FilterBar() {
           <button
             key={t.id}
             onClick={() => setFilter(t.id)}
-            className={`flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-300 ${
+            className={`flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-base font-semibold transition-all duration-300 ${
               filter === t.id
                 ? "bg-slate-900 text-white"
                 : "text-slate-600 hover:bg-slate-100"
@@ -288,7 +288,7 @@ function FilterBar() {
           align="right"
           trigger={(open) => (
             <span
-              className={`flex items-center gap-2 rounded-full border bg-white py-2 pr-2.5 pl-3.5 text-sm font-semibold transition-colors duration-300 ${
+              className={`flex items-center gap-2 rounded-full border bg-white py-2 pr-2.5 pl-3.5 text-base font-semibold transition-colors duration-300 ${
                 open ? "border-blue-300 bg-blue-50/50" : "border-slate-200 text-slate-600 hover:border-slate-300"
               }`}
             >
@@ -334,7 +334,7 @@ function FilterBar() {
           <button
             onClick={() => setMode("cards")}
             aria-pressed={mode === "cards"}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all duration-300 ${
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-semibold transition-all duration-300 ${
               mode === "cards" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -344,7 +344,7 @@ function FilterBar() {
           <button
             onClick={() => setMode("matrix")}
             aria-pressed={mode === "matrix"}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all duration-300 ${
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-semibold transition-all duration-300 ${
               mode === "matrix" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
             }`}
           >

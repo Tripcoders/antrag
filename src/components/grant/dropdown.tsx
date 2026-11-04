@@ -129,7 +129,7 @@ export function DropdownItem({ index = 0, icon, title, subtitle, active, onClick
     >
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] leading-tight font-semibold text-slate-800 transition-colors group-hover:text-slate-900">
+        <span className="block truncate text-[15.5px] leading-tight font-semibold text-slate-800 transition-colors group-hover:text-slate-900">
           {title}
         </span>
         {subtitle && (

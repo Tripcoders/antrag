@@ -349,7 +349,7 @@ function RowBody({ a, busy, choice, freeText, onChoice, onFreeText, onRelease, o
                       onChoice(s);
                       onFreeText("");
                     }}
-                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold transition-all duration-300 ${
                       choice === s
                         ? "border-amber-500 bg-amber-500 text-white"
                         : "border-amber-200 bg-white text-slate-700 hover:border-amber-400"
@@ -374,7 +374,7 @@ function RowBody({ a, busy, choice, freeText, onChoice, onFreeText, onRelease, o
                 loading={busy}
                 disabled={!canSubmit}
                 onClick={onRelease}
-                className={`mt-2.5 w-full rounded-lg py-2.5 text-[13px] font-bold sm:w-auto sm:px-5 ${
+                className={`mt-2.5 w-full rounded-lg py-2.5 text-[15px] font-bold sm:w-auto sm:px-5 ${
                   canSubmit ? "" : "cursor-not-allowed bg-slate-100 text-slate-400 shadow-none"
                 }`}
               >
@@ -391,7 +391,7 @@ function RowBody({ a, busy, choice, freeText, onChoice, onFreeText, onRelease, o
                 variant="primary"
                 loading={busy}
                 onClick={onRelease}
-                className="mt-2.5 w-full rounded-lg py-2.5 text-[13px] font-bold sm:w-auto sm:px-5"
+                className="mt-2.5 w-full rounded-lg py-2.5 text-[15px] font-bold sm:w-auto sm:px-5"
               >
                 {!busy && <IcRestart size={14} />}
                 {busy ? "Retrying…" : "Retry as PDF/A & release"}

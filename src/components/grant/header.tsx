@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefObject } from "react";
 import { useGrant, countsOf } from "@/lib/sim-store";
 import { WORKSPACES, workspaceSubtitle } from "@/lib/grant-data";
 import { LogoFull, LogoMark } from "./logo";
@@ -54,14 +55,14 @@ function WorkspaceMenu({ className }: { className?: string }) {
       className={className}
       trigger={(open) => (
         <span
-          className={`flex max-w-[300px] items-center gap-2.5 rounded-xl border py-2 pr-2.5 pl-2 transition-colors duration-300 ${
+          className={`flex max-w-[332px] items-center gap-2.5 rounded-xl border py-2 pr-2.5 pl-2 transition-colors duration-300 ${
             open
               ? "border-blue-300 bg-blue-50/50"
               : "border-slate-200 bg-white hover:border-slate-300"
           }`}
         >
           <OrgLogo src={workspace.logo} size="sm" />
-          <span className="hidden min-w-0 truncate text-sm font-semibold text-slate-800 xl:inline">
+          <span className="hidden min-w-0 truncate text-base font-semibold text-slate-800 xl:inline">
             {workspace.name}
           </span>
           <DropdownChevron open={open} />
@@ -103,7 +104,7 @@ function ViewTabs({ className }: { className?: string }) {
       <button
         onClick={() => setView("strategy")}
         aria-pressed={view === "strategy"}
-        className="relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300 outline-none sm:px-5"
+        className="relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-base font-semibold whitespace-nowrap transition-colors duration-300 outline-none sm:px-5"
       >
         <IcLayers
           size={15}
@@ -114,7 +115,7 @@ function ViewTabs({ className }: { className?: string }) {
       <button
         onClick={() => setView("agents")}
         aria-pressed={view === "agents"}
-        className="relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300 outline-none sm:px-5"
+        className="relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-base font-semibold whitespace-nowrap transition-colors duration-300 outline-none sm:px-5"
       >
         <AgentBuddyInline
           size={15}
@@ -182,7 +183,7 @@ function AutopilotSwitch({ className }: { className?: string }) {
       title="Autopilot — agents self-resolve routine blockers; everything they unblock is logged for you"
       onClick={toggle}
       className={cn(
-        "hidden shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-3 text-xs font-semibold whitespace-nowrap transition-all duration-300 sm:flex",
+        "hidden shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-3 text-sm font-semibold whitespace-nowrap transition-all duration-300 sm:flex",
         autopilot
           ? "border-blue-300 bg-blue-50 text-blue-700"
           : "border-slate-300 bg-white text-slate-600 hover:border-slate-400",
@@ -209,12 +210,25 @@ function AutopilotSwitch({ className }: { className?: string }) {
   );
 }
 
-export function AppHeader({ booted }: { booted: boolean }) {
+export function AppHeader({
+  booted,
+  scrolled,
+  headerRef,
+}: {
+  booted: boolean;
+  scrolled: boolean;
+  headerRef?: RefObject<HTMLElement | null>;
+}) {
   return (
     <header
-      className={`relative z-20 shrink-0 border-b border-slate-200 bg-white/90 backdrop-blur-sm ${
+      ref={headerRef}
+      className={cn(
+        "absolute inset-x-0 top-0 z-20 shrink-0 border-b transition-[background-color,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        scrolled
+          ? "border-slate-200/70 bg-white/95 backdrop-blur-md"
+          : "border-slate-200 bg-white/90 backdrop-blur-none",
         booted ? "animate-header-in" : "opacity-0"
-      }`}
+      )}
     >
       {/*
         Two layouts:
@@ -228,7 +242,7 @@ export function AppHeader({ booted }: { booted: boolean }) {
 
       {/* ── Tablet & phone ── */}
       <div className="lg:hidden">
-        {/* Row 1 — brand · organisation · counters · blocker */}
+        {/* Row 1 — brand · hairline · organisation · counters · blocker */}
         <div className="flex items-center gap-x-3 px-4 py-3 sm:px-6">
           <div className="flex shrink-0 items-center">
             <span className="hidden sm:block">
@@ -238,6 +252,8 @@ export function AppHeader({ booted }: { booted: boolean }) {
               <LogoMark className="h-[34px] w-[34px]" />
             </span>
           </div>
+          {/* A quiet hairline separates the brand from the workspace switcher */}
+          <span aria-hidden className="hidden h-7 w-px shrink-0 bg-slate-200 md:mx-1 md:block" />
           <WorkspaceMenu className="hidden min-w-0 md:block" />
           <div className="min-w-4 flex-1" />
           <HeaderCounters />
@@ -250,10 +266,13 @@ export function AppHeader({ booted }: { booted: boolean }) {
         </div>
       </div>
 
-      {/* ── Desktop: brand left · tabs centred · stats right ── */}
+      {/* ── Desktop: brand · hairline · organisation · tabs centred · stats ── */}
       <div className="hidden h-[76px] items-center gap-x-6 px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-x-8 xl:px-8">
-        <div className="flex min-w-0 items-center gap-6">
+        <div className="flex min-w-0 items-center">
           <LogoFull className="h-[30px] w-auto shrink-0" />
+          {/* The brand and the organisation live on either side of a
+              hairline — the switcher breathes to its right */}
+          <span aria-hidden className="mx-6 h-7 w-px shrink-0 bg-slate-200" />
           <WorkspaceMenu className="min-w-0" />
         </div>
         <div className="flex justify-center">

@@ -238,7 +238,7 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
         {...props}
         aria-busy={loading || undefined}
         className={cn(
-          "relative inline-flex cursor-pointer touch-manipulation items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap select-none",
+          "relative inline-flex cursor-pointer touch-manipulation items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-base font-semibold whitespace-nowrap select-none",
           "transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/25 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
           "disabled:pointer-events-none disabled:select-none",

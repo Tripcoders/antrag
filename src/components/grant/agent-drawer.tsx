@@ -191,7 +191,7 @@ export function AgentDrawer() {
                       setChoice(s);
                       setFreeText("");
                     }}
-                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold transition-all duration-300 ${
                       choice === s
                         ? "border-amber-500 bg-amber-500 text-white"
                         : "border-amber-300 bg-white text-slate-700 hover:border-amber-400"
@@ -216,7 +216,7 @@ export function AgentDrawer() {
                 loading={sending}
                 disabled={!canSubmit}
                 onClick={submit}
-                className={`mt-3 w-full rounded-lg py-2.5 text-sm font-bold ${
+                className={`mt-3 w-full rounded-lg py-2.5 text-base font-bold ${
                   canSubmit ? "" : "cursor-not-allowed bg-slate-100 text-slate-400 shadow-none"
                 }`}
               >
@@ -232,7 +232,7 @@ export function AgentDrawer() {
               variant="primary"
               loading={retrying}
               onClick={retryNow}
-              className="mt-4 w-full rounded-lg py-2.5 text-sm font-bold"
+              className="mt-4 w-full rounded-lg py-2.5 text-base font-bold"
             >
               {!retrying && <IcRestart size={15} />}
               {retrying ? "Confirming…" : "Retry with PDF/A"}

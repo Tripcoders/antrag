@@ -11,7 +11,12 @@ import { useGrant } from "@/lib/sim-store";
 export default function Home() {
   const view = useGrant((s) => s.view);
   const [booted, setBooted] = useState(false);
+  // True once the feed has scrolled beneath the header — it flips the
+  // header into its frosted-glass state (95% white + backdrop blur).
+  const [scrolled, setScrolled] = useState(false);
+  const [headerH, setHeaderH] = useState(76);
   const mainRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     // When a snackbar link jumps to a highlighted agent, the card glides
@@ -21,16 +26,38 @@ export default function Home() {
     }
   }, [view]);
 
+  // The header floats above the feed, so the content always starts
+  // exactly beneath it — measured, not hardcoded, because the header's
+  // height changes across breakpoints (tab bar on <lg).
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const measure = () => setHeaderH(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#f8fafc] text-slate-900 antialiased">
+    <div className="relative flex h-screen flex-col overflow-hidden bg-[#f8fafc] text-slate-900 antialiased">
       {!booted && <Preloader onDone={() => setBooted(true)} />}
 
-      <AppHeader booted={booted} />
+      <AppHeader booted={booted} scrolled={scrolled} headerRef={headerRef} />
 
-      <main ref={mainRef} className="flex-1 overflow-y-auto">
+      <main
+        ref={mainRef}
+        onScroll={(e) => {
+          const next = e.currentTarget.scrollTop > 6;
+          setScrolled((prev) => (prev === next ? prev : next));
+        }}
+        className="flex-1 overflow-y-auto"
+      >
         {/* key={view} replays the entrance each time Strategy ⇄ Agents switches */}
-        <div key={view} className={booted ? "animate-view-enter" : "opacity-0"}>
-          {booted ? view === "strategy" ? <StrategyView /> : <AgentsView /> : null}
+        <div style={{ paddingTop: headerH }}>
+          <div key={view} className={booted ? "animate-view-enter" : "opacity-0"}>
+            {booted ? view === "strategy" ? <StrategyView /> : <AgentsView /> : null}
+          </div>
         </div>
       </main>
 
