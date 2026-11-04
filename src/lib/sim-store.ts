@@ -111,8 +111,12 @@ interface GrantStore {
   pulseAgent: (id: number) => void;
   /** A file was chosen on disk and "uploaded" — staged until the human confirms. */
   stageDoc: (id: string, file: { name: string; size: number }) => void;
-  /** The human confirmed the document — it is now verified for every agent. */
-  verifyDoc: (id: string) => void;
+  /**
+   * A document is verified — by the human who confirmed it, or by the
+   * autopilot while the switch is on. Either way it is now trusted by
+   * every agent, and the unblock log records who made the call.
+   */
+  verifyDoc: (id: string, by?: "you" | "autopilot") => void;
 }
 
 let feedId = 0;
@@ -200,10 +204,14 @@ export const useGrant = create<GrantStore>()(
 
         // Switching on: everyone waiting gets self-resolved right away —
         // with the suggested answer — and every unblock lands in the log.
+        // The paperwork goes too: documents the agents read from the file
+        // (or files already staged) are cross-checked and verified, so
+        // nothing waits on a routine confirmation either.
         const now = new Date().toISOString();
         const entries: UnblockEntry[] = [];
         const events: FeedEvent[] = [];
         let resolved = 0;
+        let docsVerified = 0;
 
         const agents = s.agents.map((a) => {
           if (!a.fired || (a.state !== "needs" && a.state !== "blocked")) return a;
@@ -239,6 +247,24 @@ export const useGrant = create<GrantStore>()(
           return { ...a, state: "drafting" as AgentState };
         });
 
+        const verifiedDocs = s.docs.map((d) => {
+          if (d.status === "verified") return d;
+          // "confirm" docs were read by the agents themselves; a staged
+          // file is one the human already picked — both are routine checks
+          // the autopilot can make against the registry data.
+          if (d.status !== "confirm" && !d.file) return d;
+          docsVerified++;
+          entries.push({
+            id: nextUnblockId(),
+            at: now,
+            by: "autopilot",
+            funder: d.name,
+            what: "Autopilot verified the document",
+            unblocked: "All running agents",
+          });
+          return { ...d, status: "verified" as DocStatus, verifiedAt: now };
+        });
+
         if (resolved > 0) {
           events.push({
             id: ++feedId,
@@ -248,10 +274,20 @@ export const useGrant = create<GrantStore>()(
             at: Date.now(),
           });
         }
+        if (docsVerified > 0) {
+          events.push({
+            id: ++feedId,
+            kind: "doc" as const,
+            funder: "",
+            text: `Autopilot verified ${docsVerified} document${docsVerified === 1 ? "" : "s"} — every agent can use them`,
+            at: Date.now(),
+          });
+        }
 
         set({
           autopilot: true,
           agents,
+          ...(docsVerified > 0 ? { docs: verifiedDocs } : {}),
           feed: [...events, ...s.feed].slice(0, 96),
           unblocks: [...entries, ...s.unblocks].slice(0, 30),
         });
@@ -337,9 +373,10 @@ export const useGrant = create<GrantStore>()(
         }, 3200);
       },
 
-      verifyDoc: (id) => {
+      verifyDoc: (id, by = "you") => {
         const doc = get().docs.find((d) => d.id === id);
         if (!doc || doc.status === "verified") return;
+        const auto = by === "autopilot";
         set((s) => ({
           docs: s.docs.map((d) =>
             d.id === id
@@ -351,11 +388,24 @@ export const useGrant = create<GrantStore>()(
               id: ++feedId,
               kind: "doc" as const,
               funder: "",
-              text: `${doc.name} verified — all agents can use it now`,
+              text: auto
+                ? `${doc.name} verified — Autopilot checked it for you`
+                : `${doc.name} verified — all agents can use it now`,
               at: Date.now(),
             },
             ...s.feed,
           ].slice(0, 96),
+          unblocks: [
+            {
+              id: nextUnblockId(),
+              at: new Date().toISOString(),
+              by: by,
+              funder: doc.name,
+              what: auto ? "Autopilot verified the document" : "Confirmed the document",
+              unblocked: "All running agents",
+            },
+            ...s.unblocks,
+          ].slice(0, 30),
         }));
       },
     }),
@@ -383,6 +433,39 @@ export function startTicker() {
 
     const events: FeedEvent[] = [];
     const autoUnblocks: UnblockEntry[] = [];
+
+    // Autopilot paperwork: any document that arrives (or still waits for a
+    // confirm) while the switch is on is cross-checked and verified here,
+    // one traced entry per document, same as every autopilot decision.
+    let docs: typeof s.docs | null = null;
+    if (s.autopilot) {
+      let docsVerified = 0;
+      docs = s.docs.map((d) => {
+        if (d.status === "verified") return d;
+        if (d.status !== "confirm" && !d.file) return d;
+        docsVerified++;
+        autoUnblocks.push({
+          id: nextUnblockId(),
+          at: new Date().toISOString(),
+          by: "autopilot",
+          funder: d.name,
+          what: "Autopilot verified the document",
+          unblocked: "All running agents",
+        });
+        return { ...d, status: "verified" as DocStatus, verifiedAt: new Date().toISOString() };
+      });
+      if (docsVerified > 0) {
+        events.push({
+          id: ++feedId,
+          kind: "doc",
+          funder: "",
+          text: `Autopilot verified ${docsVerified} document${docsVerified === 1 ? "" : "s"} — every agent can use them`,
+          at: Date.now(),
+        });
+      } else {
+        docs = null;
+      }
+    }
 
     const agents = s.agents.map((a) => {
       // Autopilot: a waiting agent is resolved on the tick AFTER it fired,
@@ -506,6 +589,7 @@ export function startTicker() {
       agents,
       tick: s.tick + 1,
       feed: [...events.reverse(), ...s.feed].slice(0, 96),
+      ...(docs ? { docs } : {}),
       ...(autoUnblocks.length
         ? { unblocks: [...autoUnblocks, ...s.unblocks].slice(0, 30) }
         : {}),

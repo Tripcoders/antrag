@@ -6,8 +6,9 @@ import { WORKSPACES, workspaceSubtitle, type Workspace } from "@/lib/grant-data"
 import { LogoFull, LogoMark } from "./logo";
 import { Dropdown, DropdownChevron, DropdownItem, DropdownLabel } from "./dropdown";
 import { ConfirmSwitch } from "./confirm-switch";
-import { IcLayers, IcRocket } from "@/components/icons/solar";
+import { IcClipboardList, IcLayers, IcRocket } from "@/components/icons/solar";
 import { AgentBuddyInline } from "./agent-buddy";
+import { AutopilotReport } from "./autopilot-report";
 import { snack } from "./snackbar";
 import { cn } from "@/lib/utils";
 
@@ -179,26 +180,36 @@ function HeaderCounters({ className }: { className?: string }) {
 /* ── Autopilot switch (shared) ──────────────────────────────────────────────
    The human-in-the-loop control. Off (default): agents pause and ask you
    at every decision — you confirm, they continue. On: agents self-resolve
-   routine blockers with the suggested answer and keep drafting; every
-   unblock they make is traced in the unblock log, so nothing happens
-   silently. That is the feature's real value: it turns waiting time into
-   progress without ever giving up the audit trail. */
+   routine blockers with the suggested answer, verify documents as they
+   arrive and keep drafting; every action is traced in the unblock log, so
+   nothing happens silently. While it is on, a report chip next to the
+   switch opens the Autopilot report — the value it created, made visible. */
 function AutopilotSwitch({ className }: { className?: string }) {
-  const { autopilot, setAutopilot, agents } = useGrant();
+  const { autopilot, setAutopilot, agents, docs } = useGrant();
+  const [reportOpen, setReportOpen] = useState(false);
 
   const toggle = () => {
     const waiting = agents.filter((a) => a.state === "needs" || a.state === "blocked").length;
+    const docsToVerify = docs.filter(
+      (d) => d.status !== "verified" && (d.status === "confirm" || d.file)
+    ).length;
     setAutopilot();
     if (!autopilot) {
+      // The switch-on moment names exactly what it just took over —
+      // the value is spoken out loud, never buried in a black box.
+      const bits: string[] = [];
+      if (waiting > 0)
+        bits.push(`unblocked ${waiting} waiting agent${waiting === 1 ? "" : "s"}`);
+      if (docsToVerify > 0)
+        bits.push(`verified ${docsToVerify} document${docsToVerify === 1 ? "" : "s"}`);
       snack({
         tone: "agent",
         title: "Autopilot on",
-        description:
-          waiting > 0
-            ? `Self-resolved ${waiting} waiting agent${waiting === 1 ? "" : "s"} — every unblock is logged for you.`
-            : "Agents now self-resolve routine blockers. Every unblock is logged for you.",
-        actionLabel: "View agents",
-        onAction: () => useGrant.getState().setView("agents"),
+        description: bits.length
+          ? `${bits.join(" and ")} — every action is logged for you.`
+          : "Agents now self-resolve routine questions, retries and document checks. Everything is logged.",
+        actionLabel: "View report",
+        onAction: () => setReportOpen(true),
       });
     } else {
       snack({
@@ -209,38 +220,57 @@ function AutopilotSwitch({ className }: { className?: string }) {
     }
   };
 
+  const handled = useGrant((s) => s.unblocks.filter((u) => u.by === "autopilot").length);
+
   return (
-    <button
-      role="switch"
-      aria-checked={autopilot}
-      aria-label="Autopilot"
-      title="Autopilot — agents self-resolve routine blockers; everything they unblock is logged for you"
-      onClick={toggle}
-      className={cn(
-        "hidden shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-3 text-sm font-semibold whitespace-nowrap transition-all duration-300 sm:flex",
-        autopilot
-          ? "border-blue-300 bg-blue-50 text-blue-700"
-          : "border-slate-300 bg-white text-slate-600 hover:border-slate-400",
-        className
-      )}
-    >
-      <IcRocket
-        size={14}
-        className={`transition-colors duration-300 ${autopilot ? "text-blue-600" : "text-slate-400"}`}
-      />
-      <span className="hidden xl:inline">Autopilot</span>
-      <span
-        className={`relative inline-block h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${
-          autopilot ? "bg-blue-600" : "bg-slate-200"
-        }`}
+    <>
+      <button
+        role="switch"
+        aria-checked={autopilot}
+        aria-label="Autopilot"
+        title="Autopilot — agents self-resolve routine blockers and verify documents; everything they do is logged for you"
+        onClick={toggle}
+        className={cn(
+          "hidden shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-3 text-sm font-semibold whitespace-nowrap transition-all duration-300 sm:flex",
+          autopilot
+            ? "border-blue-300 bg-blue-50 text-blue-700"
+            : "border-slate-300 bg-white text-slate-600 hover:border-slate-400",
+          className
+        )}
       >
-        <span
-          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full border border-slate-200 bg-white transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            autopilot ? "translate-x-4" : ""
-          }`}
+        <IcRocket
+          size={14}
+          className={`transition-colors duration-300 ${autopilot ? "text-blue-600" : "text-slate-400"}`}
         />
-      </span>
-    </button>
+        <span className="hidden xl:inline">Autopilot</span>
+        <span
+          className={`relative inline-block h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${
+            autopilot ? "bg-blue-600" : "bg-slate-200"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full border border-slate-200 bg-white transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              autopilot ? "translate-x-4" : ""
+            }`}
+          />
+        </span>
+      </button>
+
+      {/* While Autopilot is on, its value stays one click away */}
+      {autopilot && (
+        <button
+          onClick={() => setReportOpen(true)}
+          title="Open the Autopilot report — what it handled, and what it takes over"
+          className="hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/60 py-1.5 pr-2.5 pl-2 text-sm font-bold text-blue-700 transition-all duration-300 hover:border-blue-300 hover:bg-blue-50 sm:flex"
+        >
+          <IcClipboardList size={13} className="text-blue-500" />
+          <span className="tabular-nums">{handled}</span>
+          <span className="hidden xl:inline">handled</span>
+        </button>
+      )}
+
+      {reportOpen && <AutopilotReport onClose={() => setReportOpen(false)} />}
+    </>
   );
 }
 
@@ -259,10 +289,10 @@ export function AppHeader({
     <header
       ref={headerRef}
       className={cn(
-        "absolute inset-x-0 top-0 z-20 shrink-0 border-b transition-[background-color,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "absolute inset-x-0 top-0 z-20 shrink-0 border-b transition-[background-color,backdrop-filter,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
         scrolled
-          ? "border-slate-200/70 bg-white/95 backdrop-blur-md"
-          : "border-slate-200 bg-white/90 backdrop-blur-none",
+          ? "border-slate-200/80 bg-white/80 shadow-[0_16px_40px_-28px_rgba(15,23,42,0.35)] backdrop-blur-2xl"
+          : "border-slate-200/50 bg-white/60 backdrop-blur-xl",
         booted ? "animate-header-in" : "opacity-0"
       )}
     >

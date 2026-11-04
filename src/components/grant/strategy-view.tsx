@@ -5,49 +5,12 @@ import {
   IcFolderOpen,
   IcAltArrowRight,
 } from "@/components/icons/solar";
-import {
-  IcSplitDuotone,
-  IcAnchorDuotone,
-  IcSingleDuotone,
-  IcSequentialDuotone,
-} from "@/components/icons/solar-duotone";
 import { OriginButton } from "@/components/ui/origin-button";
 import { STRATEGIES, PROJECT_NAME, TOTAL_BUDGET, formatEur, type Strategy } from "@/lib/grant-data";
 import { useGrant } from "@/lib/sim-store";
 import { snack } from "./snackbar";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
-
-/*
- * Duo-tone Solar icons, bare — no background tile, no gradients. Each
- * glyph carries two tones of the one hue the card assumes: a solid body
- * and a softened 38% layer of that same currentColor.
- */
-const META: Record<string, { icon: typeof IcAnchorDuotone; iconCls: string; bar: string; num: string }> = {
-  split: {
-    icon: IcSplitDuotone,
-    iconCls: "text-cyan-500",
-    bar: "bg-cyan-500",
-    num: "text-cyan-700",
-  },
-  anchor: {
-    icon: IcAnchorDuotone,
-    iconCls: "text-blue-600",
-    bar: "bg-blue-600",
-    num: "text-blue-700",
-  },
-  single: {
-    icon: IcSingleDuotone,
-    iconCls: "text-slate-700",
-    bar: "bg-slate-700",
-    num: "text-slate-800",
-  },
-  sequential: {
-    icon: IcSequentialDuotone,
-    iconCls: "text-teal-500",
-    bar: "bg-teal-600",
-    num: "text-teal-700",
-  },
-};
+import { META, PlanOverview } from "./plan-overview";
 
 const initialsOf = (name: string) =>
   name
@@ -172,7 +135,7 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
         className="group/btn mt-6 w-full rounded-xl py-3 font-bold"
       >
         {!thisLaunching && <AgentBuddyInline size={18} />}
-        {thisLaunching ? "Fetching funder data…" : "Launch agents"}
+        {thisLaunching ? "Launching" : "Launch agents"}
         {!thisLaunching && (
           <IcAltArrowRight
             size={15}
@@ -185,7 +148,13 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
   );
 }
 
-export function StrategyView() {
+/*
+ * The entry flow: four funding plans, pick one. The moment a plan is
+ * launched this whole view hands over to PlanOverview — the plan is
+ * chosen, so from then on the Strategy tab shows the plan you are on,
+ * never the selection grid again.
+ */
+function PlanSelection() {
   return (
     <div className="stagger mx-auto max-w-[1240px] px-5 pt-10 pb-12 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
@@ -229,4 +198,15 @@ export function StrategyView() {
       </p>
     </div>
   );
+}
+
+/*
+ * Strategy tab — two lives:
+ *  · before launch  → PlanSelection (choose a funding plan, entry flow only)
+ *  · after launch   → PlanOverview (the plan you are on: everything it
+ *    comprises, live activity, progress, timeline, blockers and tips)
+ */
+export function StrategyView() {
+  const launched = useGrant((s) => s.launched);
+  return launched ? <PlanOverview /> : <PlanSelection />;
 }

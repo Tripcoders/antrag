@@ -11,8 +11,9 @@ import { useGrant } from "@/lib/sim-store";
 export default function Home() {
   const view = useGrant((s) => s.view);
   const [booted, setBooted] = useState(false);
-  // True once the feed has scrolled beneath the header — it flips the
-  // header into its frosted-glass state (95% white + backdrop blur).
+  // True once the feed has scrolled beneath the header — it deepens the
+  // header's frosted glass (always translucent + blurred, a touch more
+  // solid and shadowed once content passes underneath).
   const [scrolled, setScrolled] = useState(false);
   const [headerH, setHeaderH] = useState(76);
   const mainRef = useRef<HTMLElement>(null);
