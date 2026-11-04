@@ -15,6 +15,7 @@ import {
   WORK_STEPS,
   WORKSPACES,
 } from "./grant-data";
+import { snack } from "@/components/grant/snackbar";
 
 export interface Agent {
   id: number;
@@ -29,6 +30,8 @@ export interface Agent {
   speed: number; // % gained per tick (drafting)
   question?: number; // index into QUESTIONS
   answer?: string; // chosen suggestion or free text
+  /** When the agent paused itself (needs/blocked) — drives the "held for" stamp in quarantine. */
+  pausedAt?: number;
   scripted?: { type: "question"; q: number; at: number } | { type: "error"; at: number };
   fired?: boolean;
 }
@@ -56,7 +59,7 @@ export interface UnblockEntry {
 }
 
 export type View = "strategy" | "agents";
-export type CardFilter = "all" | "needs" | "drafting" | "complete";
+export type CardFilter = "all" | "needs" | "blocked" | "drafting" | "complete";
 export type CardsMode = "cards" | "matrix";
 
 interface GrantStore {
@@ -426,9 +429,21 @@ export function startTicker() {
       const scripted = a.scripted;
       if (scripted && !a.fired && progress >= scripted.at) {
         if (scripted.type === "question") {
-          return { ...a, progress: scripted.at, state: "needs" as AgentState, fired: true };
+          return {
+            ...a,
+            progress: scripted.at,
+            state: "needs" as AgentState,
+            fired: true,
+            pausedAt: Date.now(),
+          };
         }
-        return { ...a, progress: scripted.at, state: "blocked" as AgentState, fired: true };
+        return {
+          ...a,
+          progress: scripted.at,
+          state: "blocked" as AgentState,
+          fired: true,
+          pausedAt: Date.now(),
+        };
       }
       const step = stepFor(progress);
       if (step > a.step) {
@@ -460,6 +475,46 @@ export function startTicker() {
         ? { unblocks: [...autoUnblocks, ...s.unblocks].slice(0, 30) }
         : {}),
     });
+
+    /*
+     * Quarantine notifications — the moment an agent pauses itself, you
+     * hear about it: what is held, why, and a click straight into the
+     * quarantine board. Skipped while autopilot is on, because then the
+     * agents resolve their own pauses on the next tick.
+     */
+    if (!s.autopilot) {
+      const wasFired = new Set(s.agents.filter((o) => o.fired).map((o) => o.id));
+      const newlyPaused = agents.filter(
+        (a) => a.fired && (a.state === "needs" || a.state === "blocked") && !wasFired.has(a.id)
+      );
+      for (const p of newlyPaused) {
+        const stepName = WORK_STEPS[p.step - 1]?.name ?? "drafting";
+        const goQuarantine = () => {
+          const st = useGrant.getState();
+          st.setFilter("blocked");
+          st.setView("agents");
+          st.pulseAgent(p.id);
+        };
+        if (p.state === "needs") {
+          const q = QUESTIONS[p.question ?? 0];
+          snack({
+            tone: "warning",
+            title: "Agent paused — it needs you",
+            description: `${p.funder} is held at “${stepName}” · ${q.topic}. Answer to release it back to drafting.`,
+            actionLabel: "Open quarantine",
+            onAction: goQuarantine,
+          });
+        } else {
+          snack({
+            tone: "warning",
+            title: "Agent paused — retry needed",
+            description: `${p.funder} is held at “${stepName}” · the portal rejected the attachment. Retry as PDF/A to release it.`,
+            actionLabel: "Open quarantine",
+            onAction: goQuarantine,
+          });
+        }
+      }
+    }
   }, 1600);
 }
 

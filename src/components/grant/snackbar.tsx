@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { IcCheck, IcDangerCircle } from "@/components/icons/solar";
+import { IcCheck, IcDangerCircle, IcDangerTriangle } from "@/components/icons/solar";
 import { AgentBuddyInline } from "./agent-buddy";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export interface Snack {
   id: number;
-  tone: "success" | "error" | "agent";
+  tone: "success" | "error" | "agent" | "warning";
   title: string;
   description?: string;
   actionLabel?: string;
@@ -77,13 +77,17 @@ export function SnackbarHost() {
                 ? "bg-emerald-50 text-emerald-600"
                 : s.tone === "error"
                   ? "bg-rose-50 text-rose-600"
-                  : "bg-blue-50"
+                  : s.tone === "warning"
+                    ? "bg-amber-50 text-amber-600"
+                    : "bg-blue-50"
             )}
           >
             {s.tone === "success" ? (
               <IcCheck size={17} />
             ) : s.tone === "error" ? (
               <IcDangerCircle size={17} />
+            ) : s.tone === "warning" ? (
+              <IcDangerTriangle size={17} />
             ) : (
               <AgentBuddyInline size={22} />
             )}

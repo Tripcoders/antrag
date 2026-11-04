@@ -14,7 +14,7 @@ import {
   IcSortAlpha,
   IcMagnet,
   IcShieldCheck,
-  IcCrown,
+  IcSparkles,
   IcDocumentText,
   IcFilePen,
   IcFileCheck,
@@ -26,6 +26,7 @@ import { AgentCard, segFill, stateDot } from "./agent-card";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
 import { NeedsSidebar } from "./needs-sidebar";
 import { AgentDrawer } from "./agent-drawer";
+import { QuarantineBoard } from "./quarantine-board";
 import { Dropdown, DropdownChevron, DropdownItem } from "./dropdown";
 
 const barColor: Record<Agent["state"], string> = {
@@ -47,7 +48,7 @@ const STEP_ICONS = [
   IcFilePen, // 4 · Writing Zielgruppe & Maßnahmen
   IcEuro, // 5 · Building the Kostenplan
   IcShieldCheck, // 6 · Compliance check
-  IcCrown, // 7 · Final polish
+  IcSparkles, // 7 · Final polish
 ] as const;
 
 const SORT_ICONS = {
@@ -228,6 +229,7 @@ function FilterBar() {
   const tabs = [
     { id: "all" as const, label: "All", count: c.total },
     { id: "needs" as const, label: "Needs you", count: c.needs },
+    { id: "blocked" as const, label: "Blocked", count: c.needs + c.blocked },
     { id: "drafting" as const, label: "Drafting", count: c.drafting },
     { id: "complete" as const, label: "Complete", count: c.complete },
   ];
@@ -252,8 +254,10 @@ function FilterBar() {
               className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums transition-colors duration-300 ${
                 filter === t.id
                   ? "bg-white/20 text-white"
-                  : t.id === "needs" && t.count > 0
-                    ? "bg-amber-100 text-amber-700"
+                  : (t.id === "needs" || t.id === "blocked") && t.count > 0
+                    ? t.id === "needs"
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-rose-100 text-rose-600"
                     : "text-slate-400"
               }`}
             >
@@ -263,7 +267,10 @@ function FilterBar() {
         ))}
       </div>
 
-      <div className="flex items-center gap-2.5">
+      {/* Sort and cards/matrix apply to the card views — the quarantine
+          board has its own order, so they step aside while it is open. */}
+      {filter !== "blocked" && (
+        <div className="flex items-center gap-2.5">
         {/* Sort dropdown card */}
         <Dropdown
           label="Sort agents"
@@ -335,7 +342,8 @@ function FilterBar() {
             Matrix
           </button>
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -491,7 +499,9 @@ export function AgentsView() {
           </div>
 
           <div className="relative z-0 mt-6">
-            {mode === "matrix" ? (
+            {filter === "blocked" ? (
+              <QuarantineBoard onOpenAgent={openAgent} />
+            ) : mode === "matrix" ? (
               <MatrixView rows={rows} onOpen={openAgent} />
             ) : (
               <div className="stagger-grid grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -500,7 +510,7 @@ export function AgentsView() {
                 ))}
               </div>
             )}
-            {rows.length === 0 && (
+            {filter !== "blocked" && rows.length === 0 && (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 p-12 text-center text-sm text-slate-400">
                 No agents in this state right now.
               </div>

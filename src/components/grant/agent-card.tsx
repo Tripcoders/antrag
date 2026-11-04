@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { IcDangerTriangle, IcDangerCircle, IcCheck, IcPaperclip, IcAltArrowRight } from "@/components/icons/solar";
 import { Agent, useGrant } from "@/lib/sim-store";
 import { formatEur, QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS } from "@/lib/grant-data";
-import { requestUnblock } from "@/lib/unblock";
-import { snack } from "./snackbar";
+import { confirmRetry } from "@/lib/resolve";
 import { AgentBuddy, type BuddyMood } from "./agent-buddy";
 
 export const stateDot: Record<string, string> = {
@@ -139,36 +138,9 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
   const doRetry = async () => {
     if (retrying) return;
     setRetrying(true);
-    try {
-      const data = await requestUnblock({ action: "retry", agentId: a.id, step: a.step });
-      useGrant.getState().retry(a.id);
-      useGrant.getState().logUnblock({
-        by: "you",
-        agentId: a.id,
-        funder: a.funder,
-        what: "Retried attachment as PDF/A",
-        unblocked: data.agent?.stepName ?? WORK_STEPS[a.step - 1]?.name ?? "drafting",
-      });
-      useGrant.getState().pulseAgent(a.id);
-      snack({
-        tone: "agent",
-        title: "Confirmed — agent unblocked",
-        description: `${a.funder} · retried the upload — now ${data.agent?.stepName ?? "drafting again"}.`,
-        actionLabel: "View agent",
-        onAction: () => {
-          useGrant.getState().setView("agents");
-          useGrant.getState().pulseAgent(a.id);
-        },
-      });
-    } catch {
-      snack({
-        tone: "error",
-        title: "Could not retry",
-        description: "The action was not completed — please try again.",
-      });
-    } finally {
-      setRetrying(false);
-    }
+    // Shared pipeline: API round trip, unblock log, pulse, snackbar.
+    await confirmRetry(a);
+    setRetrying(false);
   };
 
   return (

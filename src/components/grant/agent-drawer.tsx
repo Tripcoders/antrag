@@ -5,15 +5,14 @@ import { createPortal } from "react-dom";
 import { IcCloseCircle, IcSend, IcQuote, IcCheck, IcRestart, IcQuestion, IcDocumentText, IcFileCheck } from "@/components/icons/solar";
 import { useGrant, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS, formatEur } from "@/lib/grant-data";
-import { requestUnblock } from "@/lib/unblock";
+import { confirmAnswer, confirmRetry } from "@/lib/resolve";
 import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
 import { DocActions } from "./doc-actions";
 import { FunderIntel } from "./funder-intel";
-import { snack } from "./snackbar";
 
 export function AgentDrawer() {
-  const { agents, openAgentId, openAgent, docs, submitAnswer, retry, logUnblock, pulseAgent, setView } = useGrant();
+  const { agents, openAgentId, openAgent, docs } = useGrant();
   const live = agents.find((x) => x.id === openAgentId) ?? null;
 
   // Keep the last agent rendered while the drawer slides out.
@@ -61,86 +60,26 @@ export function AgentDrawer() {
   const close = () => openAgent(null);
 
   /*
-   * Confirm → API → unblock. The answer first goes to /api/unblock; only
-   * when the server confirms does the agent resume. The snackbar then
-   * reports what was unblocked and links straight to the working agent.
+   * Confirm → API → unblock. The answer goes to /api/unblock; only when
+   * the server confirms does the agent resume. The shared pipeline then
+   * logs the unblock, pulses the card and reports it in a snackbar that
+   * links straight back to the working agent.
    */
   const submit = async () => {
     if (!canSubmit || sending) return;
     const answer = choice ?? freeText.trim();
     setSending(true);
-    try {
-      const data = await requestUnblock({
-        action: "answer",
-        agentId: a.id,
-        answer,
-        step: a.step,
-      });
-      submitAnswer(a.id, answer);
-      logUnblock({
-        by: "you",
-        agentId: a.id,
-        funder: a.funder,
-        what: `Answered “${answer}”`,
-        unblocked: data.agent?.stepName ?? WORK_STEPS[a.step - 1]?.name ?? "drafting",
-      });
-      pulseAgent(a.id);
-      close();
-      snack({
-        tone: "agent",
-        title: "Confirmed — agent unblocked",
-        description: `${a.funder} · resumed at “${data.agent?.stepName ?? "drafting"}”.`,
-        actionLabel: "View agent",
-        onAction: () => {
-          setView("agents");
-          pulseAgent(a.id);
-        },
-      });
-    } catch {
-      snack({
-        tone: "error",
-        title: "Could not confirm",
-        description: "The agent is still waiting — please try again.",
-      });
-    } finally {
-      setSending(false);
-    }
+    const ok = await confirmAnswer(a, answer);
+    setSending(false);
+    if (ok) close();
   };
 
   const retryNow = async () => {
     if (retrying) return;
     setRetrying(true);
-    try {
-      const data = await requestUnblock({ action: "retry", agentId: a.id, step: a.step });
-      retry(a.id);
-      logUnblock({
-        by: "you",
-        agentId: a.id,
-        funder: a.funder,
-        what: "Retried attachment as PDF/A",
-        unblocked: data.agent?.stepName ?? WORK_STEPS[a.step - 1]?.name ?? "drafting",
-      });
-      pulseAgent(a.id);
-      close();
-      snack({
-        tone: "agent",
-        title: "Confirmed — agent unblocked",
-        description: `${a.funder} · retried the upload — now ${data.agent?.stepName ?? "drafting again"}.`,
-        actionLabel: "View agent",
-        onAction: () => {
-          setView("agents");
-          pulseAgent(a.id);
-        },
-      });
-    } catch {
-      snack({
-        tone: "error",
-        title: "Could not retry",
-        description: "The action was not completed — please try again.",
-      });
-    } finally {
-      setRetrying(false);
-    }
+    const ok = await confirmRetry(a);
+    setRetrying(false);
+    if (ok) close();
   };
 
   const docIds = ["satzung", "finanzplan"];
@@ -197,9 +136,10 @@ export function AgentDrawer() {
             </button>
           </div>
 
-          {/* The agent talks to you — buddy + speech bubble */}
+          {/* The agent talks to you — buddy + speech bubble.
+              While it asks you something, it holds up the caution sign. */}
           <div className="mt-6 flex items-start gap-3">
-            <AgentBuddy size={44} mood={moodOf(a)} seed={a.id} className="mt-1" />
+            <AgentBuddy size={44} mood={moodOf(a)} seed={a.id} holdSign={a.state === "needs"} className="mt-1" />
             <div className="relative flex-1 rounded-2xl rounded-tl-md bg-blue-50/80 p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-sm font-bold text-slate-800">

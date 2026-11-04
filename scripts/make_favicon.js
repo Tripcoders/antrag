@@ -3,6 +3,7 @@
  *  · src/app/icon.png        — 512×512 browser tab favicon (transparent bg, 6% padding)
  *  · src/app/apple-icon.png  — 180×180 apple touch icon (white bg, rounded feel preserved)
  */
+/* eslint-disable @typescript-eslint/no-require-imports */
 const sharp = require("sharp");
 const fs = require("fs");
 const path = require("path");
