@@ -1,10 +1,11 @@
 "use client";
 
-import type { RefObject } from "react";
-import { useGrant, countsOf } from "@/lib/sim-store";
-import { WORKSPACES, workspaceSubtitle } from "@/lib/grant-data";
+import { useState, type RefObject } from "react";
+import { useGrant, countsOf, type View } from "@/lib/sim-store";
+import { WORKSPACES, workspaceSubtitle, type Workspace } from "@/lib/grant-data";
 import { LogoFull, LogoMark } from "./logo";
 import { Dropdown, DropdownChevron, DropdownItem, DropdownLabel } from "./dropdown";
+import { ConfirmSwitch } from "./confirm-switch";
 import { IcLayers, IcRocket } from "@/components/icons/solar";
 import { AgentBuddyInline } from "./agent-buddy";
 import { snack } from "./snackbar";
@@ -46,9 +47,13 @@ function OrgLogo({ src, size, active }: { src: string; size: "sm" | "md"; active
 function WorkspaceMenu({ className }: { className?: string }) {
   const { workspaceId, setWorkspace } = useGrant();
   const workspace = WORKSPACES.find((w) => w.id === workspaceId) ?? WORKSPACES[0];
+  // Picking another organisation never switches silently — the confirm
+  // modal rises first, and only a deliberate confirm performs the move.
+  const [pending, setPending] = useState<Workspace | null>(null);
 
   return (
-    <Dropdown
+    <>
+      <Dropdown
       label="Organisation"
       panelWidth="w-[318px]"
       align="left"
@@ -77,7 +82,9 @@ function WorkspaceMenu({ className }: { className?: string }) {
               key={w.id}
               index={i}
               active={w.id === workspaceId}
-              onClick={() => setWorkspace(w.id)}
+              onClick={() => {
+                if (w.id !== workspaceId) setPending(w);
+              }}
               icon={<OrgLogo src={w.logo} size="md" active={w.id === workspaceId} />}
               title={w.name}
               subtitle={workspaceSubtitle(w)}
@@ -86,12 +93,39 @@ function WorkspaceMenu({ className }: { className?: string }) {
         </>
       )}
     </Dropdown>
+
+    {pending && (
+      <ConfirmSwitch
+        current={workspace}
+        target={pending}
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          setWorkspace(pending.id);
+          snack({
+            tone: "success",
+            title: `Now viewing ${pending.name}`,
+            description: "Agents and drafts stay tied to their own organisation.",
+          });
+          setPending(null);
+        }}
+      />
+    )}
+    </>
   );
 }
 
 /* ── The Strategy ⇄ Agents pill (shared by both header layouts) ──────────── */
-function ViewTabs({ className }: { className?: string }) {
+function ViewTabs({
+  className,
+  onSelect,
+}: {
+  className?: string;
+  /** When provided, tab picks are routed through it — the activity page
+      navigates home instead of swapping views in place. */
+  onSelect?: (v: View) => void;
+}) {
   const { view, setView } = useGrant();
+  const select = onSelect ?? setView;
 
   return (
     <nav aria-label="View" className={cn("relative flex w-fit shrink-0 rounded-full bg-slate-100/90 p-1", className)}>
@@ -102,7 +136,7 @@ function ViewTabs({ className }: { className?: string }) {
         }`}
       />
       <button
-        onClick={() => setView("strategy")}
+        onClick={() => select("strategy")}
         aria-pressed={view === "strategy"}
         className="relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-base font-semibold whitespace-nowrap transition-colors duration-300 outline-none sm:px-5"
       >
@@ -113,7 +147,7 @@ function ViewTabs({ className }: { className?: string }) {
         <span className={view === "strategy" ? "text-slate-900" : "text-slate-500"}>Strategy</span>
       </button>
       <button
-        onClick={() => setView("agents")}
+        onClick={() => select("agents")}
         aria-pressed={view === "agents"}
         className="relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-base font-semibold whitespace-nowrap transition-colors duration-300 outline-none sm:px-5"
       >
@@ -214,10 +248,12 @@ export function AppHeader({
   booted,
   scrolled,
   headerRef,
+  onViewSelect,
 }: {
   booted: boolean;
   scrolled: boolean;
   headerRef?: RefObject<HTMLElement | null>;
+  onViewSelect?: (v: View) => void;
 }) {
   return (
     <header
@@ -262,7 +298,7 @@ export function AppHeader({
 
         {/* Row 2 — the tab bar, strictly beneath the header */}
         <div className="flex justify-center border-t border-slate-100 px-4 py-2.5 sm:px-6">
-          <ViewTabs />
+          <ViewTabs onSelect={onViewSelect} />
         </div>
       </div>
 
@@ -276,7 +312,7 @@ export function AppHeader({
           <WorkspaceMenu className="min-w-0" />
         </div>
         <div className="flex justify-center">
-          <ViewTabs />
+          <ViewTabs onSelect={onViewSelect} />
         </div>
         <div className="flex min-w-0 items-center justify-end gap-6">
           <HeaderCounters />

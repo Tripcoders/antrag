@@ -8,13 +8,13 @@ import {
   DocDef,
   DocStatus,
   DONE_TEXT,
-  POOL,
   PORTAL_ERROR,
   QUESTIONS,
   SortId,
   WORK_STEPS,
   WORKSPACES,
 } from "./grant-data";
+import { buildAgents } from "./launch-data";
 
 export interface Agent {
   id: number;
@@ -46,6 +46,8 @@ export interface FeedEvent {
   at: number;
   /** For "step" events — which of the WORK_STEPS the agent entered (1-based). */
   step?: number;
+  /** The agent that performed the action — the deep link to the actionable. */
+  agentId?: number;
 }
 
 /** One traceable unblock — a decision (yours or the autopilot's) and what it freed. */
@@ -77,6 +79,8 @@ interface GrantStore {
    */
   autopilot: boolean;
   launched: boolean;
+  /** True while POST /api/launch is fetching the agents' working set. */
+  launching: boolean;
   tick: number;
   agents: Agent[];
   feed: FeedEvent[];
@@ -91,7 +95,8 @@ interface GrantStore {
 
   setView: (v: View) => void;
   selectStrategy: (id: string) => void;
-  launch: (id: string) => void;
+  /** Asks the server for the agents' data, hydrates, then opens the agents view. */
+  launch: (id: string) => Promise<boolean>;
   setWorkspace: (id: string) => void;
   setSort: (s: SortId) => void;
   setAutopilot: () => void;
@@ -124,34 +129,6 @@ const stepFor = (progress: number) => {
   return s;
 };
 
-// Deterministic PRNG so a run has the same rhythm once started (mulberry32)
-const rng = (seed: number) => () => {
-  seed |= 0;
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-
-const buildAgents = (seed: number): Agent[] => {
-  const rand = rng(seed);
-  return POOL.map((p, i) => ({
-    id: i + 1,
-    funder: p.funder,
-    program: p.program,
-    amount: p.amount,
-    initials: p.initials,
-    docs: p.docs,
-    closesIn: p.closesIn,
-    state: "drafting" as AgentState,
-    step: 1,
-    progress: 4 + rand() * 2,
-    speed: 1.5 + rand() * 1.7,
-    question: p.scripted?.type === "question" ? p.scripted.q : undefined,
-    scripted: p.scripted,
-  }));
-};
-
 export const useGrant = create<GrantStore>()(
   persist(
     (set, get) => ({
@@ -161,6 +138,7 @@ export const useGrant = create<GrantStore>()(
       sort: "priority",
       autopilot: false,
       launched: false,
+      launching: false,
       tick: 0,
       agents: [],
       feed: [],
@@ -175,19 +153,38 @@ export const useGrant = create<GrantStore>()(
 
       selectStrategy: (selectedStrategy) => set({ selectedStrategy }),
 
-      launch: (id) => {
+      launch: async (id) => {
         const state = get();
         if (state.launched) {
           set({ view: "agents", selectedStrategy: id });
-          return;
+          return true;
         }
-        set((s) => ({
-          view: "agents",
-          selectedStrategy: id,
-          launched: true,
-          agents: buildAgents(20260101 + s.tick),
-        }));
-        startTicker();
+        set({ launching: true, selectedStrategy: id });
+        try {
+          const res = await fetch("/api/launch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ strategy: id, seed: 20260101 + state.tick }),
+          });
+          if (!res.ok) throw new Error(`Launch failed (${res.status})`);
+          const data = (await res.json()) as { agents: Agent[] };
+          // One settling beat so the spinner is never merely a flash —
+          // then the transition to the agents view happens on its own.
+          await new Promise((r) => setTimeout(r, 350));
+          if (get().launching) {
+            set({
+              agents: data.agents,
+              launched: true,
+              launching: false,
+              view: "agents",
+            });
+            startTicker();
+          }
+          return true;
+        } catch {
+          if (get().launching) set({ launching: false });
+          return false;
+        }
       },
 
       setWorkspace: (workspaceId) => set({ workspaceId }),
@@ -255,7 +252,7 @@ export const useGrant = create<GrantStore>()(
         set({
           autopilot: true,
           agents,
-          feed: [...events, ...s.feed].slice(0, 8),
+          feed: [...events, ...s.feed].slice(0, 96),
           unblocks: [...entries, ...s.unblocks].slice(0, 30),
         });
       },
@@ -283,9 +280,10 @@ export const useGrant = create<GrantStore>()(
                 text: `moved on to ${WORK_STEPS[a.step - 1].name}`,
                 at: Date.now(),
                 step: a.step,
+                agentId: id,
               },
               ...s.feed,
-            ].slice(0, 8),
+            ].slice(0, 96),
           }));
       },
 
@@ -306,9 +304,10 @@ export const useGrant = create<GrantStore>()(
                 text: `moved on to ${WORK_STEPS[a.step - 1].name}`,
                 at: Date.now(),
                 step: a.step,
+                agentId: id,
               },
               ...s.feed,
-            ].slice(0, 8),
+            ].slice(0, 96),
           }));
       },
 
@@ -356,7 +355,7 @@ export const useGrant = create<GrantStore>()(
               at: Date.now(),
             },
             ...s.feed,
-          ].slice(0, 8),
+          ].slice(0, 96),
         }));
       },
     }),
@@ -398,6 +397,7 @@ export function startTicker() {
             funder: a.funder,
             text: `answered “${answer}” — drafting again`,
             at: Date.now(),
+            agentId: a.id,
           });
           autoUnblocks.push({
             id: nextUnblockId(),
@@ -421,6 +421,7 @@ export function startTicker() {
           funder: a.funder,
           text: "retried the upload as PDF/A — drafting again",
           at: Date.now(),
+          agentId: a.id,
         });
         autoUnblocks.push({
           id: nextUnblockId(),
@@ -449,6 +450,7 @@ export function startTicker() {
             funder: a.funder,
             text: `paused at “${stepName}” — needs your answer`,
             at: Date.now(),
+            agentId: a.id,
           });
           return {
             ...a,
@@ -464,6 +466,7 @@ export function startTicker() {
           funder: a.funder,
           text: `paused at “${stepName}” — the portal rejected the attachment`,
           at: Date.now(),
+          agentId: a.id,
         });
         return {
           ...a,
@@ -482,6 +485,7 @@ export function startTicker() {
           text: `moved on to ${WORK_STEPS[step - 1].name}`,
           at: Date.now(),
           step,
+          agentId: a.id,
         });
       }
       if (progress >= 100) {
@@ -491,6 +495,7 @@ export function startTicker() {
           funder: a.funder,
           text: "finished the application",
           at: Date.now(),
+          agentId: a.id,
         });
         return { ...a, progress: 100, step: WORK_STEPS.length, state: "complete" as AgentState };
       }
@@ -500,7 +505,7 @@ export function startTicker() {
     useGrant.setState({
       agents,
       tick: s.tick + 1,
-      feed: [...events.reverse(), ...s.feed].slice(0, 8),
+      feed: [...events.reverse(), ...s.feed].slice(0, 96),
       ...(autoUnblocks.length
         ? { unblocks: [...autoUnblocks, ...s.unblocks].slice(0, 30) }
         : {}),

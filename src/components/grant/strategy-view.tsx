@@ -14,6 +14,7 @@ import {
 import { OriginButton } from "@/components/ui/origin-button";
 import { STRATEGIES, PROJECT_NAME, TOTAL_BUDGET, formatEur, type Strategy } from "@/lib/grant-data";
 import { useGrant } from "@/lib/sim-store";
+import { snack } from "./snackbar";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
 
 /*
@@ -57,8 +58,9 @@ const initialsOf = (name: string) =>
     .toUpperCase();
 
 function StrategyCard({ s, index }: { s: Strategy; index: number }) {
-  const { selectedStrategy, selectStrategy, launch } = useGrant();
+  const { selectedStrategy, selectStrategy, launch, launching } = useGrant();
   const selected = selectedStrategy === s.id;
+  const thisLaunching = launching && selected;
   const meta = META[s.id] ?? META.anchor;
   const Icon = meta.icon;
 
@@ -148,22 +150,35 @@ function StrategyCard({ s, index }: { s: Strategy; index: number }) {
         </ul>
       </div>
 
-      {/* Launch — outlined cards fill with the primary from the pointer
-          origin; the selected card's filled button deepens on hover. */}
+      {/* Launch — the click asks the server for everything the agents will
+          load: the button spins, the fetched data hydrates the store, and
+          the app transitions to the agents view on its own. */}
       <OriginButton
         variant={selected ? "primary" : "outline"}
+        loading={thisLaunching}
+        disabled={launching && !thisLaunching}
         onClick={(e) => {
           e.stopPropagation();
-          launch(s.id);
+          launch(s.id).then((ok) => {
+            if (!ok) {
+              snack({
+                tone: "error",
+                title: "Launch failed",
+                description: "The funder data could not be fetched. Please try again.",
+              });
+            }
+          });
         }}
         className="group/btn mt-6 w-full rounded-xl py-3 font-bold"
       >
-        <AgentBuddyInline size={18} />
-        Launch agents
-        <IcAltArrowRight
-          size={15}
-          className="opacity-60 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-1"
-        />
+        {!thisLaunching && <AgentBuddyInline size={18} />}
+        {thisLaunching ? "Fetching funder data…" : "Launch agents"}
+        {!thisLaunching && (
+          <IcAltArrowRight
+            size={15}
+            className="opacity-60 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-1"
+          />
+        )}
       </OriginButton>
       <span className="sr-only">{`Strategy option ${index + 1}`}</span>
     </article>

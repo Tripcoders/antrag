@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   IcWidget,
   IcList,
@@ -11,23 +12,13 @@ import {
   IcGraphUp,
   IcSortAlpha,
   IcRocket,
-  IcCheckCircleDuotone,
-  IcPauseCircleDuotone,
-  IcFileCheckDuotone,
-  IcRocketDuotone,
-  IcDocumentTextDuotone,
-  IcMagnetDuotone,
-  IcFilePenDuotone,
-  IcPenNewSquareDuotone,
-  IcEuroDuotone,
-  IcShieldCheckDuotone,
-  IcStarShineDuotone,
 } from "@/components/icons/solar";
 import { useGrant, countsOf, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur, SORTS } from "@/lib/grant-data";
 import { deadlineInfo, fmtDateMini, fmtTime } from "@/lib/time";
 import { AgentCard, segFill, stateDot } from "./agent-card";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
+import { FeedIcon, feedChipCls, feedMessage } from "./feed-shared";
 import { NeedsSidebar } from "./needs-sidebar";
 import { AgentDrawer } from "./agent-drawer";
 import { QuarantineBoard } from "./quarantine-board";
@@ -39,21 +30,6 @@ const barColor: Record<Agent["state"], string> = {
   drafting: "bg-blue-600",
   complete: "bg-emerald-500",
 };
-
-/**
- * Every work step gets its own filled duotone Solar icon in the live feed —
- * the icon tells you what the agent is actually doing at a glance: reading
- * the guidelines, matching, drafting, costing, checking compliance, polish.
- */
-const STEP_ICONS = [
-  IcDocumentTextDuotone, // 1 · Reading the Förderrichtlinie
-  IcMagnetDuotone, // 2 · Matching your project
-  IcFilePenDuotone, // 3 · Drafting Ausgangslage & Bedarf
-  IcPenNewSquareDuotone, // 4 · Writing Zielgruppe & Maßnahmen
-  IcEuroDuotone, // 5 · Building the Kostenplan
-  IcShieldCheckDuotone, // 6 · Compliance check
-  IcStarShineDuotone, // 7 · Final polish
-] as const;
 
 const SORT_ICONS = {
   priority: IcSortTopDown,
@@ -134,20 +110,67 @@ function StatsCard() {
 
 function FeedCard() {
   const { feed, launched } = useGrant();
+  const router = useRouter();
+  const [idx, setIdx] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+
+  // A brand-new event? It takes the stage at once. Render-time adjustment
+  // (per React docs): the store's newest id is the declaration of "now".
+  const newestId = launched ? (feed[0]?.id ?? 0) : 0;
+  const [seenId, setSeenId] = useState(0);
+  if (newestId !== seenId) {
+    setSeenId(newestId);
+    setIdx(0);
+    setLeaving(false);
+  }
+
+  // One message at a time: it settles in, holds long enough to read,
+  // then glides out and the next one fades in.
+  useEffect(() => {
+    if (feed.length < 2) return;
+    let swap: ReturnType<typeof setTimeout> | null = null;
+    const t = setInterval(() => {
+      setLeaving(true);
+      swap = setTimeout(() => {
+        setIdx((i) => (i + 1) % feed.length);
+        setLeaving(false);
+      }, 560);
+    }, 5200);
+    return () => {
+      clearInterval(t);
+      if (swap) clearTimeout(swap);
+    };
+  }, [feed.length]);
+
+  const e = launched && feed.length > 0 ? feed[idx % feed.length] : null;
+
   return (
     <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
-        {/* The official live icon — the little blue worker in his app tile */}
-        <img
-          src="/brand/agent-live.png"
-          alt=""
-          aria-hidden
-          draggable={false}
-          className="h-[22px] w-[22px] shrink-0 select-none object-contain"
-        />
-        Live from the agents
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900">
+          {/* The official live icon — the little blue worker in his app tile */}
+          <img
+            src="/brand/agent-live.png"
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="h-[22px] w-[22px] shrink-0 select-none object-contain"
+          />
+          Live from the agents
+        </div>
+        {/* See all — the full, deep-linked activity overview */}
+        <button
+          onClick={() => router.push("/activity")}
+          className="group flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-bold text-blue-600 transition-colors duration-300 hover:bg-blue-50"
+        >
+          See all
+          <IcAltArrowRight
+            size={13}
+            className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+          />
+        </button>
       </div>
-      {!launched || feed.length === 0 ? (
+      {!e ? (
         <div className="mt-4 flex flex-1 items-center gap-4">
           <AgentBuddy size={52} mood="working" seed={3} />
           <p className="text-[13px] leading-snug text-slate-500">
@@ -155,82 +178,35 @@ function FeedCard() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-4">
-          {feed.slice(0, 4).map((e, i) => {
-            const StepIcon =
-              e.kind === "step" ? STEP_ICONS[(e.step ?? 1) - 1] ?? IcDocumentTextDuotone : null;
-            return (
-              <li
-                key={e.id}
-                className="animate-feed-in flex items-start gap-3"
-                style={{ animationDelay: `${i * 190}ms` }}
-              >
-                <span
-                  className={`feed-pop flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                    e.kind === "blocked"
-                      ? "bg-rose-50 text-rose-500"
-                      : e.kind === "finished"
-                        ? "bg-emerald-50 text-emerald-600"
-                        : e.kind === "doc"
-                          ? "bg-teal-50 text-teal-600"
-                          : e.kind === "auto"
-                            ? "bg-blue-50 text-blue-600"
-                            : "bg-blue-50 text-blue-600"
-                  }`}
-                >
-                  {e.kind === "blocked" ? (
-                    <IcPauseCircleDuotone size={17} />
-                  ) : e.kind === "finished" ? (
-                    <IcCheckCircleDuotone size={17} />
-                  ) : e.kind === "doc" ? (
-                    <IcFileCheckDuotone size={16} />
-                  ) : e.kind === "auto" ? (
-                    <IcRocketDuotone size={16} />
-                  ) : StepIcon ? (
-                    <StepIcon size={16} />
-                  ) : (
-                    <IcDocumentTextDuotone size={16} />
-                  )}
-                </span>
-                <p className="min-w-0 flex-1 pt-1 text-[13px] leading-snug text-slate-600">
-                  {e.kind === "blocked" ? (
-                    <span>
-                      {e.funder && <span className="font-bold text-rose-900">{e.funder} </span>}
-                      <span className="font-medium text-rose-900/90">{e.text}</span>
-                    </span>
-                  ) : e.kind === "doc" ? (
-                    <span>
-                      <span className="font-semibold text-teal-700">{e.text}</span>
-                    </span>
-                  ) : e.kind === "auto" ? (
-                    <span>
-                      {e.funder && <span className="font-bold text-slate-900">{e.funder} </span>}
-                      <span className="font-medium text-blue-800/80">{e.text}</span>
-                    </span>
-                  ) : e.kind === "finished" ? (
-                    <span>
-                      <span className="font-bold text-slate-900">{e.funder}</span> finished the
-                      application
-                    </span>
-                  ) : (
-                    <span>
-                      <span className="font-bold text-slate-900">{e.funder}</span> moved on to{" "}
-                      <span className="font-semibold text-slate-800">
-                        {e.text.replace("moved on to ", "")}
-                      </span>
-                    </span>
-                  )}
-                </p>
-                <span
-                  className="shrink-0 pt-1.5 text-[10.5px] tabular-nums text-slate-300"
-                  title={new Date(e.at).toLocaleString("en-GB")}
-                >
-                  {fmtTime(e.at)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="mt-4 flex flex-1 flex-col">
+          <div
+            key={e.id}
+            className={`flex items-start gap-3 ${leaving ? "feed-swap-out" : "animate-feed-in"}`}
+          >
+            <span
+              className={`feed-pop flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${feedChipCls(e.kind)}`}
+            >
+              <FeedIcon e={e} size={16} />
+            </span>
+            <p className="min-w-0 flex-1 pt-1 text-[13px] leading-snug text-slate-600">
+              {feedMessage(e)}
+            </p>
+            <span
+              className="shrink-0 pt-1.5 text-[10.5px] tabular-nums text-slate-300"
+              title={new Date(e.at).toLocaleString("en-GB")}
+            >
+              {fmtTime(e.at)}
+            </span>
+          </div>
+          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
+            <span className="text-[11px] font-semibold text-slate-400">
+              Update {idx + 1} of {feed.length}
+            </span>
+            <span className="text-[11px] font-medium text-slate-300">
+              updates every few seconds
+            </span>
+          </div>
+        </div>
       )}
     </div>
   );
