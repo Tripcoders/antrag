@@ -2,23 +2,26 @@
 
 import { useMemo } from "react";
 import {
-  IcCheck,
   IcWidget,
   IcList,
   IcAltArrowRight,
-  IcPauseCircle,
   IcSort,
   IcSortTopDown,
   IcEuro,
   IcGraphUp,
   IcSortAlpha,
-  IcMagnet,
-  IcShieldCheck,
-  IcSparkles,
-  IcDocumentText,
-  IcFilePen,
-  IcFileCheck,
   IcRocket,
+  IcCheckCircleDuotone,
+  IcPauseCircleDuotone,
+  IcFileCheckDuotone,
+  IcRocketDuotone,
+  IcDocumentTextDuotone,
+  IcMagnetDuotone,
+  IcFilePenDuotone,
+  IcPenNewSquareDuotone,
+  IcEuroDuotone,
+  IcShieldCheckDuotone,
+  IcStarShineDuotone,
 } from "@/components/icons/solar";
 import { useGrant, countsOf, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur, SORTS } from "@/lib/grant-data";
@@ -38,18 +41,18 @@ const barColor: Record<Agent["state"], string> = {
 };
 
 /**
- * Every work step gets its own icon in the live feed — the icon tells you
- * what the agent is actually doing at a glance: reading the guidelines,
- * matching, drafting, costing, checking compliance, final polish.
+ * Every work step gets its own filled duotone Solar icon in the live feed —
+ * the icon tells you what the agent is actually doing at a glance: reading
+ * the guidelines, matching, drafting, costing, checking compliance, polish.
  */
 const STEP_ICONS = [
-  IcDocumentText, // 1 · Reading the Förderrichtlinie
-  IcMagnet, // 2 · Matching your project
-  IcFilePen, // 3 · Drafting Ausgangslage & Bedarf
-  IcFilePen, // 4 · Writing Zielgruppe & Maßnahmen
-  IcEuro, // 5 · Building the Kostenplan
-  IcShieldCheck, // 6 · Compliance check
-  IcSparkles, // 7 · Final polish
+  IcDocumentTextDuotone, // 1 · Reading the Förderrichtlinie
+  IcMagnetDuotone, // 2 · Matching your project
+  IcFilePenDuotone, // 3 · Drafting Ausgangslage & Bedarf
+  IcPenNewSquareDuotone, // 4 · Writing Zielgruppe & Maßnahmen
+  IcEuroDuotone, // 5 · Building the Kostenplan
+  IcShieldCheckDuotone, // 6 · Compliance check
+  IcStarShineDuotone, // 7 · Final polish
 ] as const;
 
 const SORT_ICONS = {
@@ -155,12 +158,12 @@ function FeedCard() {
         <ul className="mt-4 space-y-4">
           {feed.slice(0, 4).map((e, i) => {
             const StepIcon =
-              e.kind === "step" ? STEP_ICONS[(e.step ?? 1) - 1] ?? IcDocumentText : null;
+              e.kind === "step" ? STEP_ICONS[(e.step ?? 1) - 1] ?? IcDocumentTextDuotone : null;
             return (
               <li
                 key={e.id}
                 className="animate-feed-in flex items-start gap-3"
-                style={{ animationDelay: `${i * 60}ms` }}
+                style={{ animationDelay: `${i * 190}ms` }}
               >
                 <span
                   className={`feed-pop flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
@@ -176,17 +179,17 @@ function FeedCard() {
                   }`}
                 >
                   {e.kind === "blocked" ? (
-                    <IcPauseCircle size={16} />
+                    <IcPauseCircleDuotone size={17} />
                   ) : e.kind === "finished" ? (
-                    <IcCheck size={16} />
+                    <IcCheckCircleDuotone size={17} />
                   ) : e.kind === "doc" ? (
-                    <IcFileCheck size={15} />
+                    <IcFileCheckDuotone size={16} />
                   ) : e.kind === "auto" ? (
-                    <IcRocket size={15} />
+                    <IcRocketDuotone size={16} />
                   ) : StepIcon ? (
-                    <StepIcon size={15} />
+                    <StepIcon size={16} />
                   ) : (
-                    <IcDocumentText size={15} />
+                    <IcDocumentTextDuotone size={16} />
                   )}
                 </span>
                 <p className="min-w-0 flex-1 pt-1 text-[13px] leading-snug text-slate-600">
@@ -253,7 +256,7 @@ function FilterBar() {
           <button
             key={t.id}
             onClick={() => setFilter(t.id)}
-            className={`flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-base font-semibold transition-all duration-300 ${
+            className={`flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[15px] font-semibold transition-all duration-300 ${
               filter === t.id
                 ? "bg-slate-900 text-white"
                 : "text-slate-600 hover:bg-slate-100"
@@ -288,7 +291,7 @@ function FilterBar() {
           align="right"
           trigger={(open) => (
             <span
-              className={`flex items-center gap-2 rounded-full border bg-white py-2 pr-2.5 pl-3.5 text-base font-semibold transition-colors duration-300 ${
+              className={`flex items-center gap-2 rounded-full border bg-white py-2 pr-2.5 pl-3.5 text-[15px] font-semibold transition-colors duration-300 ${
                 open ? "border-blue-300 bg-blue-50/50" : "border-slate-200 text-slate-600 hover:border-slate-300"
               }`}
             >
@@ -334,7 +337,7 @@ function FilterBar() {
           <button
             onClick={() => setMode("cards")}
             aria-pressed={mode === "cards"}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-semibold transition-all duration-300 ${
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold transition-all duration-300 ${
               mode === "cards" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -344,7 +347,7 @@ function FilterBar() {
           <button
             onClick={() => setMode("matrix")}
             aria-pressed={mode === "matrix"}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-semibold transition-all duration-300 ${
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold transition-all duration-300 ${
               mode === "matrix" ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:text-slate-800"
             }`}
           >
