@@ -15,7 +15,6 @@ import {
   WORK_STEPS,
   WORKSPACES,
 } from "./grant-data";
-import { snack } from "@/components/grant/snackbar";
 
 export interface Agent {
   id: number;
@@ -24,6 +23,8 @@ export interface Agent {
   amount: number;
   initials: string;
   docs: number;
+  /** Days from today until the funder portal closes for this application. */
+  closesIn: number;
   state: AgentState;
   step: number; // 1..7 — highest step reached
   progress: number; // 0..100
@@ -41,6 +42,8 @@ export interface FeedEvent {
   kind: "step" | "finished" | "blocked" | "doc" | "auto";
   funder: string;
   text: string;
+  /** When it happened — every feed line carries its own stamp. */
+  at: number;
   /** For "step" events — which of the WORK_STEPS the agent entered (1-based). */
   step?: number;
 }
@@ -139,6 +142,7 @@ const buildAgents = (seed: number): Agent[] => {
     amount: p.amount,
     initials: p.initials,
     docs: p.docs,
+    closesIn: p.closesIn,
     state: "drafting" as AgentState,
     step: 1,
     progress: 4 + rand() * 2,
@@ -244,6 +248,7 @@ export const useGrant = create<GrantStore>()(
             kind: "auto" as const,
             funder: "",
             text: `Autopilot resolved ${resolved} waiting agent${resolved === 1 ? "" : "s"}`,
+            at: Date.now(),
           });
         }
 
@@ -276,6 +281,7 @@ export const useGrant = create<GrantStore>()(
                 kind: "step" as const,
                 funder: a.funder,
                 text: `moved on to ${WORK_STEPS[a.step - 1].name}`,
+                at: Date.now(),
                 step: a.step,
               },
               ...s.feed,
@@ -298,6 +304,7 @@ export const useGrant = create<GrantStore>()(
                 kind: "step" as const,
                 funder: a.funder,
                 text: `moved on to ${WORK_STEPS[a.step - 1].name}`,
+                at: Date.now(),
                 step: a.step,
               },
               ...s.feed,
@@ -346,6 +353,7 @@ export const useGrant = create<GrantStore>()(
               kind: "doc" as const,
               funder: "",
               text: `${doc.name} verified — all agents can use it now`,
+              at: Date.now(),
             },
             ...s.feed,
           ].slice(0, 8),
@@ -389,6 +397,7 @@ export function startTicker() {
             kind: "auto",
             funder: a.funder,
             text: `answered “${answer}” — drafting again`,
+            at: Date.now(),
           });
           autoUnblocks.push({
             id: nextUnblockId(),
@@ -411,6 +420,7 @@ export function startTicker() {
           kind: "auto",
           funder: a.funder,
           text: "retried the upload as PDF/A — drafting again",
+          at: Date.now(),
         });
         autoUnblocks.push({
           id: nextUnblockId(),
@@ -428,7 +438,18 @@ export function startTicker() {
       let progress = Math.min(100, a.progress + a.speed);
       const scripted = a.scripted;
       if (scripted && !a.fired && progress >= scripted.at) {
+        // The agent pauses itself — this lands in the live feed so the
+        // quarantine flow is visible, but it never fires a popup: nothing
+        // pops until the human takes an action.
+        const stepName = WORK_STEPS[a.step - 1]?.name ?? "drafting";
         if (scripted.type === "question") {
+          events.push({
+            id: ++feedId,
+            kind: "blocked" as const,
+            funder: a.funder,
+            text: `paused at “${stepName}” — needs your answer`,
+            at: Date.now(),
+          });
           return {
             ...a,
             progress: scripted.at,
@@ -437,6 +458,13 @@ export function startTicker() {
             pausedAt: Date.now(),
           };
         }
+        events.push({
+          id: ++feedId,
+          kind: "blocked" as const,
+          funder: a.funder,
+          text: `paused at “${stepName}” — the portal rejected the attachment`,
+          at: Date.now(),
+        });
         return {
           ...a,
           progress: scripted.at,
@@ -452,6 +480,7 @@ export function startTicker() {
           kind: "step",
           funder: a.funder,
           text: `moved on to ${WORK_STEPS[step - 1].name}`,
+          at: Date.now(),
           step,
         });
       }
@@ -461,6 +490,7 @@ export function startTicker() {
           kind: "finished",
           funder: a.funder,
           text: "finished the application",
+          at: Date.now(),
         });
         return { ...a, progress: 100, step: WORK_STEPS.length, state: "complete" as AgentState };
       }
@@ -475,46 +505,6 @@ export function startTicker() {
         ? { unblocks: [...autoUnblocks, ...s.unblocks].slice(0, 30) }
         : {}),
     });
-
-    /*
-     * Quarantine notifications — the moment an agent pauses itself, you
-     * hear about it: what is held, why, and a click straight into the
-     * quarantine board. Skipped while autopilot is on, because then the
-     * agents resolve their own pauses on the next tick.
-     */
-    if (!s.autopilot) {
-      const wasFired = new Set(s.agents.filter((o) => o.fired).map((o) => o.id));
-      const newlyPaused = agents.filter(
-        (a) => a.fired && (a.state === "needs" || a.state === "blocked") && !wasFired.has(a.id)
-      );
-      for (const p of newlyPaused) {
-        const stepName = WORK_STEPS[p.step - 1]?.name ?? "drafting";
-        const goQuarantine = () => {
-          const st = useGrant.getState();
-          st.setFilter("blocked");
-          st.setView("agents");
-          st.pulseAgent(p.id);
-        };
-        if (p.state === "needs") {
-          const q = QUESTIONS[p.question ?? 0];
-          snack({
-            tone: "warning",
-            title: "Agent paused — it needs you",
-            description: `${p.funder} is held at “${stepName}” · ${q.topic}. Answer to release it back to drafting.`,
-            actionLabel: "Open quarantine",
-            onAction: goQuarantine,
-          });
-        } else {
-          snack({
-            tone: "warning",
-            title: "Agent paused — retry needed",
-            description: `${p.funder} is held at “${stepName}” · the portal rejected the attachment. Retry as PDF/A to release it.`,
-            actionLabel: "Open quarantine",
-            onAction: goQuarantine,
-          });
-        }
-      }
-    }
   }, 1600);
 }
 

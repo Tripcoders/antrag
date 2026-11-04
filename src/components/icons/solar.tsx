@@ -82,6 +82,10 @@ const BODY_Plain2Linear = "<g fill=\"none\" stroke=\"currentColor\" stroke-linec
 
 const BODY_RestartCircleLinear = "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.5\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path stroke-linejoin=\"round\" d=\"M15.9775 8.71452L15.5355 8.2621C13.5829 6.26318 10.4171 6.26318 8.46447 8.2621C6.51184 10.261 6.51184 13.5019 8.46447 15.5008C10.4171 17.4997 13.5829 17.4997 15.5355 15.5008C16.671 14.3384 17.1462 12.7559 16.9611 11.242M15.9775 6V8.71452H13.3258\"/></g>";
 
+const BODY_ClockCircleLinear = "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.5\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path stroke-linejoin=\"round\" d=\"M12 8V12L14.5 14.5\"/></g>";
+
+const BODY_CalendarMinimalisticLinear = "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.5\"><path d=\"M8 2V4\"/><path d=\"M16 2V4\"/><path d=\"M2.5 9.5H21.5\"/><path stroke-linejoin=\"round\" d=\"M2.5 12C2.5 8.22876 2.5 6.34315 3.67157 5.17157C4.84315 4 6.72876 4 10.5 4H13.5C17.2712 4 19.1569 4 20.3284 5.17157C21.5 6.34315 21.5 8.22876 21.5 12V14C21.5 17.7712 21.5 19.6569 20.3284 20.8284C19.1569 22 17.2712 22 13.5 22H10.5C6.72876 22 4.84315 22 3.67157 20.8284C2.5 19.6569 2.5 17.7712 2.5 14V12Z\"/></g>";
+
 export const SOLAR_BODIES: Record<string, string> = {
   "layers-minimalistic-linear": BODY_LayersMinimalisticLinear,
   "users-group-two-rounded-linear": BODY_UsersGroupTwoRoundedLinear,
@@ -119,6 +123,8 @@ export const SOLAR_BODIES: Record<string, string> = {
   "chat-round-quote-linear": BODY_ChatRoundQuoteLinear,
   "plain-2-linear": BODY_Plain2Linear,
   "restart-circle-linear": BODY_RestartCircleLinear,
+  "clock-circle-linear": BODY_ClockCircleLinear,
+  "calendar-minimalistic-linear": BODY_CalendarMinimalisticLinear,
 };
 
 export function IcLayers({
@@ -857,6 +863,46 @@ export function IcRestart({
       className={className}
       style={style}
       dangerouslySetInnerHTML={{ __html: BODY_RestartCircleLinear.replaceAll('stroke-width=\"2.5\"', `stroke-width="${strokeWidth}"`) }}
+    />
+  );
+}
+
+export function IcClock({
+  size = 20,
+  strokeWidth = 2.5,
+  className,
+  style,
+}: SolarIconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      style={style}
+      dangerouslySetInnerHTML={{ __html: BODY_ClockCircleLinear.replaceAll('stroke-width=\"2.5\"', `stroke-width="${strokeWidth}"`) }}
+    />
+  );
+}
+
+export function IcCalendar({
+  size = 20,
+  strokeWidth = 2.5,
+  className,
+  style,
+}: SolarIconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      style={style}
+      dangerouslySetInnerHTML={{ __html: BODY_CalendarMinimalisticLinear.replaceAll('stroke-width=\"2.5\"', `stroke-width="${strokeWidth}"`) }}
     />
   );
 }

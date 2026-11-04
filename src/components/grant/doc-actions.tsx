@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { IcCloudUpload, IcDocumentText, IcFileCheck, IcRestart } from "@/components/icons/solar";
 import { useGrant } from "@/lib/sim-store";
 import { type DocDef, formatSize } from "@/lib/grant-data";
+import { fmtStamp } from "@/lib/time";
 import { requestUnblock } from "@/lib/unblock";
 import { snack } from "./snackbar";
+import { Spinner } from "./spinner";
 
 /**
  * DocActions — the real upload & confirm flow for one project document.
@@ -118,7 +120,7 @@ export function DocActions({ doc }: { doc: DocDef }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-bold text-slate-900">{file.name}</span>
               <span className="block text-[11px] text-slate-500">
-                {formatSize(file.size)} · staged, waiting for your confirm
+                {formatSize(file.size)} · staged {fmtStamp(file.at)} · waiting for your confirm
               </span>
             </span>
           </div>
@@ -130,7 +132,7 @@ export function DocActions({ doc }: { doc: DocDef }) {
                 confirming ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
               }`}
             >
-              <IcFileCheck size={14} className={confirming ? "animate-pulse" : ""} />
+              {confirming ? <Spinner size={14} /> : <IcFileCheck size={14} />}
               {confirming ? "Confirming…" : "Confirm & verify"}
             </button>
             <button
@@ -163,6 +165,7 @@ export function DocActions({ doc }: { doc: DocDef }) {
               confirming ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
             }`}
           >
+            {confirming ? <Spinner size={14} /> : null}
             {confirming ? "Confirming…" : "Confirm"}
           </button>
           <button

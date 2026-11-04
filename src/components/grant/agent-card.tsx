@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IcDangerTriangle, IcDangerCircle, IcCheck, IcPaperclip, IcAltArrowRight } from "@/components/icons/solar";
+import { IcDangerTriangle, IcDangerCircle, IcCheck, IcClock, IcPaperclip, IcAltArrowRight } from "@/components/icons/solar";
 import { Agent, useGrant } from "@/lib/sim-store";
 import { formatEur, QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS } from "@/lib/grant-data";
+import { deadlineInfo, fmtDateMini } from "@/lib/time";
 import { confirmRetry } from "@/lib/resolve";
 import { AgentBuddy, type BuddyMood } from "./agent-buddy";
+import { Spinner } from "./spinner";
 
 export const stateDot: Record<string, string> = {
   drafting: "bg-blue-600",
@@ -183,6 +185,25 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
         ))}
       </div>
 
+      <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+        {(() => {
+          const dl = deadlineInfo(a.closesIn);
+          return (
+            <>
+              <span className="flex min-w-0 items-center gap-1 whitespace-nowrap text-slate-400">
+                <IcClock size={12} className="shrink-0" />
+                closes {fmtDateMini(dl.date)}
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap ${dl.chipCls}`}
+              >
+                {dl.chip}
+              </span>
+            </>
+          );
+        })()}
+      </div>
+
       <div className="mt-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-sm font-bold tabular-nums text-slate-900">{formatEur(a.amount)}</span>
@@ -200,8 +221,11 @@ export function AgentCard({ a, onOpen }: { a: Agent; onOpen: (id: number) => voi
               onOpen(a.id);
             }
           }}
-          className={`group/act flex cursor-pointer items-center gap-0.5 text-xs font-bold ${action.cls}`}
+          className={`group/act flex cursor-pointer items-center gap-1 text-xs font-bold ${action.cls}`}
         >
+          {retrying && a.state === "blocked" ? (
+            <Spinner size={12} />
+          ) : null}
           {retrying && a.state === "blocked" ? "Retrying…" : action.label}
           <IcAltArrowRight size={13} className="transition-transform duration-300 group-hover/act:translate-x-0.5" />
         </button>

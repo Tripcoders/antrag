@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { IcCloseCircle, IcSend, IcQuote, IcCheck, IcRestart, IcQuestion, IcDocumentText, IcFileCheck } from "@/components/icons/solar";
+import { IcCloseCircle, IcSend, IcQuote, IcCheck, IcClock, IcRestart, IcQuestion, IcDocumentText, IcFileCheck } from "@/components/icons/solar";
 import { useGrant, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, DONE_TEXT, WORK_STEPS, formatEur } from "@/lib/grant-data";
+import { deadlineInfo, fmtDateShort, fmtTime } from "@/lib/time";
 import { confirmAnswer, confirmRetry } from "@/lib/resolve";
 import { stateDot, moodOf } from "./agent-card";
 import { AgentBuddy } from "./agent-buddy";
 import { DocActions } from "./doc-actions";
 import { FunderIntel } from "./funder-intel";
+import { Spinner } from "./spinner";
 
 export function AgentDrawer() {
   const { agents, openAgentId, openAgent, docs } = useGrant();
@@ -126,6 +128,20 @@ export function AgentDrawer() {
               </div>
               <h2 className="mt-0.5 truncate text-xl font-bold tracking-tight text-slate-900">{a.funder}</h2>
               <p className="mt-0.5 text-[13px] text-slate-500">{a.program}</p>
+              {(() => {
+                const dl = deadlineInfo(a.closesIn);
+                return (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[12px] whitespace-nowrap">
+                    <IcClock size={12} className="shrink-0 text-slate-400" />
+                    <span className="text-slate-500">
+                      Closes {fmtDateShort(dl.date)}, {fmtTime(dl.date)}
+                    </span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-bold ${dl.chipCls}`}>
+                      {dl.chip} to submit
+                    </span>
+                  </p>
+                );
+              })()}
             </div>
             <button
               onClick={close}
@@ -206,7 +222,7 @@ export function AgentDrawer() {
                       : "cursor-not-allowed bg-slate-100 text-slate-400"
                 }`}
               >
-                <IcSend size={15} className={sending ? "animate-pulse" : ""} />
+                {sending ? <Spinner size={15} /> : <IcSend size={15} />}
                 {sending ? "Confirming…" : "Submit Response & Resume Agent"}
               </button>
             </div>
@@ -221,7 +237,7 @@ export function AgentDrawer() {
                 retrying ? "cursor-wait bg-blue-400" : "bg-blue-600 hover:bg-blue-700"
               }`}
             >
-              <IcRestart size={15} className={retrying ? "animate-pulse" : ""} />
+              {retrying ? <Spinner size={15} /> : <IcRestart size={15} />}
               {retrying ? "Confirming…" : "Retry with PDF/A"}
             </button>
           )}

@@ -22,6 +22,7 @@ import {
 } from "@/components/icons/solar";
 import { useGrant, countsOf, type Agent } from "@/lib/sim-store";
 import { QUESTIONS, PORTAL_ERROR, WORK_STEPS, formatEur, SORTS } from "@/lib/grant-data";
+import { deadlineInfo, fmtDateMini, fmtTime } from "@/lib/time";
 import { AgentCard, segFill, stateDot } from "./agent-card";
 import { AgentBuddy, AgentBuddyInline } from "./agent-buddy";
 import { NeedsSidebar } from "./needs-sidebar";
@@ -188,9 +189,12 @@ function FeedCard() {
                     <IcDocumentText size={15} />
                   )}
                 </span>
-                <p className="pt-1 text-[13px] leading-snug text-slate-600">
+                <p className="min-w-0 flex-1 pt-1 text-[13px] leading-snug text-slate-600">
                   {e.kind === "blocked" ? (
-                    <span className="font-medium text-rose-900">{e.text}</span>
+                    <span>
+                      {e.funder && <span className="font-bold text-rose-900">{e.funder} </span>}
+                      <span className="font-medium text-rose-900/90">{e.text}</span>
+                    </span>
                   ) : e.kind === "doc" ? (
                     <span>
                       <span className="font-semibold text-teal-700">{e.text}</span>
@@ -214,6 +218,12 @@ function FeedCard() {
                     </span>
                   )}
                 </p>
+                <span
+                  className="shrink-0 pt-1.5 text-[10.5px] tabular-nums text-slate-300"
+                  title={new Date(e.at).toLocaleString("en-GB")}
+                >
+                  {fmtTime(e.at)}
+                </span>
               </li>
             );
           })}
@@ -396,12 +406,13 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[880px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-[11px] tracking-wider text-slate-400 uppercase">
               <th className="px-6 py-4 font-semibold">Agent</th>
               <th className="px-4 py-4 font-semibold">Now doing</th>
               <th className="px-4 py-4 font-semibold">Requested</th>
+              <th className="px-4 py-4 font-semibold">Deadline</th>
               <th className="px-4 py-4 font-semibold">Progress</th>
               <th className="px-4 py-4 font-semibold">Status</th>
               <th className="w-10 px-4 py-4" />
@@ -438,6 +449,21 @@ function MatrixView({ rows, onOpen }: { rows: Agent[]; onOpen: (id: number) => v
                   </td>
                   <td className="px-4 py-4 font-semibold whitespace-nowrap tabular-nums text-slate-900">
                     {formatEur(a.amount)}
+                  </td>
+                  <td className="px-4 py-4">
+                    {(() => {
+                      const dl = deadlineInfo(a.closesIn);
+                      return (
+                        <div className="flex items-center gap-2 whitespace-nowrap">
+                          <span className="text-[13px] font-semibold tabular-nums text-slate-700">
+                            {fmtDateMini(dl.date)}
+                          </span>
+                          <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${dl.chipCls}`}>
+                            {dl.chip}
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </td>
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-2.5">
