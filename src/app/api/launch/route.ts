@@ -30,5 +30,13 @@ export async function POST(req: Request) {
   // The fetch beat: gathering every funder's live data takes a moment.
   await new Promise((r) => setTimeout(r, 850));
 
-  return NextResponse.json(buildLaunchPayload(strategy, seed));
+  try {
+    return NextResponse.json(buildLaunchPayload(strategy, seed));
+  } catch (error) {
+    console.error("Launch API error:", error);
+    return NextResponse.json(
+      { ok: false, error: "Internal server error" },
+      { status: 500 }
+    );
+  }
 }

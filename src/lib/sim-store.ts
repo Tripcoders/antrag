@@ -170,7 +170,10 @@ export const useGrant = create<GrantStore>()(
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ strategy: id, seed: 20260101 + state.tick }),
           });
-          if (!res.ok) throw new Error(`Launch failed (${res.status})`);
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(`Launch failed (${res.status}): ${err.error || "Unknown error"}`);
+          }
           const data = (await res.json()) as { agents: Agent[] };
           // One settling beat so the spinner is never merely a flash —
           // then the transition to the agents view happens on its own.
@@ -185,7 +188,8 @@ export const useGrant = create<GrantStore>()(
             startTicker();
           }
           return true;
-        } catch {
+        } catch (error) {
+          console.error("Launch error:", error);
           if (get().launching) set({ launching: false });
           return false;
         }
